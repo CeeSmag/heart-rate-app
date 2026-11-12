@@ -1,0 +1,30 @@
+node_modules/
+dist/
+coverage/
+*.local
+.env
+.env.*
+!.env.example
+
+# editors / os
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# logs
+npm-debug.log*
+*.log
+
+# python
+research/.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# raw recordings stay out of git (consent / privacy), see datasets/README later
+datasets/raw/
+*.mp4
+*.y4m
+
+.netlify/

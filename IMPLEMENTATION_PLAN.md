@@ -1,0 +1,604 @@
+# Heart Rate Web App: Implementation Plan
+
+> **Companion documents:** [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md) (the *what and why*) · [TASKS.md](./TASKS.md) (the *checklist*)
+> **This document:** the *how*. It sets the technical decisions, module contracts, algorithm parameters and the order of implementation.
+> **Version:** 1.1 · **Status:** Draft · **Last updated:** 2026-11-12
+> **Textbook basis:** the image and signal processing methods follow R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th ed. (Pearson, 2018), cited below as **G&W**. Each algorithm step in §5.1 names the chapter it comes from.
+
+---
+
+## Table of Contents
+
+1. [Goals of This Plan](#1-goals-of-this-plan)
+2. [Locked Technical Decisions](#2-locked-technical-decisions)
+3. [Module Map & Dependency Rules](#3-module-map--dependency-rules)
+4. [Core Data Types & Interfaces](#4-core-data-types--interfaces)
+5. [Algorithm Specification (v1)](#5-algorithm-specification-v1)
+6. [Configuration (Single Source of Truth)](#6-configuration-single-source-of-truth)
+7. [Worker Message Protocol](#7-worker-message-protocol)
+8. [Measurement State Machine](#8-measurement-state-machine)
+9. [Camera & Torch Service Details](#9-camera--torch-service-details)
+10. [UI Implementation](#10-ui-implementation)
+11. [Storage Schema](#11-storage-schema)
+12. [Error Model](#12-error-model)
+13. [Implementation Phases](#13-implementation-phases)
+14. [Testing Implementation per Phase](#14-testing-implementation-per-phase)
+15. [Tooling & Scripts](#15-tooling--scripts)
+16. [Timeline](#16-timeline)
+17. [Open Questions](#17-open-questions)
+
+---
+
+## 1. Goals of This Plan
+
+- Turn the engineering plan into **concrete, buildable steps**.
+- Fix the **interfaces between modules** early, so modules can be built and tested in isolation (and in parallel).
+- Give a **v1 algorithm spec** with exact default parameters that can be tuned later from data.
+- Order the work so the **riskiest parts come first**: the torch/camera spike, then the algorithm on real data.
+
+---
+
+## 2. Locked Technical Decisions
+
+| Area | Decision | Rationale |
+|---|---|---|
+| Language | TypeScript 5.x, `strict: true` | Type safety for numeric code |
+| Build | Vite | Fast dev server; easy HTTPS; PWA plugin |
+| UI | **Preact** + `@preact/signals` | React-style API, about 4 KB; signals avoid re-rendering on every frame |
+| Waveform chart | Custom Canvas 2D renderer | Fastest; no dependency |
+| DSP | **In-house** (FFT, frequency-domain Butterworth, resampling, peaks) | Small, testable, no black boxes |
+| Textbook basis | **Gonzalez & Woods, *Digital Image Processing*, 4th ed.** | Course textbook; every processing step is traceable to a chapter (ADR-006) |
+| Filtering method | **Frequency-domain filtering** (FFT → multiply by H(f) → inverse FFT), G&W Ch. 4 | Taken directly from the book; zero phase by construction; reuses the FFT already needed for HR |
+| Worker RPC | `postMessage` with a typed protocol (§7) | Explicit, no magic; Comlink optional later |
+| Storage | IndexedDB via `idb` | Async; structured records |
+| PWA | `vite-plugin-pwa` | Offline and installable |
+| Unit / integration tests | Vitest (+ `fast-check` for property tests) | Vite-native |
+| E2E | Playwright (Chromium, fake camera from `.y4m`) | Can feed a recorded finger video |
+| Lint / format | ESLint (typescript-eslint) + Prettier, Husky + lint-staged | Consistent code |
+| Reference algorithm | Python 3.11, NumPy, SciPy, Jupyter in `/research` | Ground truth for golden tests |
+| CI/CD | GitHub Actions → Netlify (preview per PR, prod on `main`) | Free HTTPS; preview URLs for phone testing |
+| Primary target | Chrome for Android ≥ 120 | Torch supported |
+| Secondary target | iOS Safari (best-effort, no-torch fallback) | Limited torch API support |
+
+> [!NOTE]
+> If the team prefers React, Svelte or vanilla TS, only the `src/ui/` layer changes. Everything under `src/core/`, `src/services/`, `src/workers/` and `src/state/` is framework-agnostic by design.
+
+---
+
+## 3. Module Map & Dependency Rules
+
+```mermaid
+flowchart TD
+    subgraph UI["src/ui (Preact)"]
+        Pages["pages/*"]
+        Comps["components/*"]
+    end
+    subgraph State["src/state"]
+        Machine["measurementMachine.ts"]
+        Controller["measurementController.ts"]
+    end
+    subgraph Services["src/services"]
+        Camera["camera.service.ts"]
+        Torch["torch.service.ts"]
+        FrameSrc["frameSource/* (Camera, Recorded, Synthetic)"]
+        Storage["storage.service.ts"]
+        WakeLock["wakeLock.service.ts"]
+        DspClient["dspClient.ts (worker proxy)"]
+    end
+    subgraph Worker["src/workers"]
+        DspWorker["dsp.worker.ts"]
+    end
+    subgraph Core["src/core (pure)"]
+        Vision["vision/*"]
+        DSP["dsp/*"]
+        Pipeline["pipeline/hrPipeline.ts"]
+        Config["config.ts"]
+        Types["types.ts"]
+    end
+
+    Pages --> Comps
+    Pages --> Controller
+    Controller --> Machine
+    Controller --> FrameSrc
+    Controller --> DspClient
+    Controller --> Storage
+    Controller --> WakeLock
+    FrameSrc --> Camera
+    FrameSrc --> Torch
+    FrameSrc --> Vision
+    DspClient --> DspWorker
+    DspWorker --> Pipeline
+    Pipeline --> DSP
+    Pipeline --> Vision
+    DSP --> Config
+    Vision --> Config
+```
+
+**Dependency rules (enforced with `eslint-plugin-boundaries` or `import/no-restricted-paths`):**
+1. `core/` imports **only** from `core/`. It must not use `window`, `document`, `navigator` or DOM types.
+2. `workers/` imports from `core/` only.
+3. `services/` may import `core/`, but never `ui/` or `state/`.
+4. `state/` may import `services/` and `core/`, but never `ui/`.
+5. `ui/` may import anything except `workers/` directly.
+
+---
+
+## 4. Core Data Types & Interfaces
+
+```ts
+// src/core/types.ts
+
+/** One reduced video frame. Produced on the main thread, consumed by the worker. */
+export interface FrameSample {
+  /** Presentation time in milliseconds (monotonic, from requestVideoFrameCallback mediaTime). */
+  t: number;
+  /** Mean channel intensities over the ROI, 0..255. */
+  r: number;
+  g: number;
+  b: number;
+  /** Spatial std-dev of the red channel over the ROI (finger coverage uniformity). */
+  rStd: number;
+  /** Fraction of ROI pixels with R >= 250 (saturation), 0..1. */
+  clipRatio: number;
+}
+
+export interface FingerStatus {
+  present: boolean;
+  reason?: 'too-dark' | 'not-red' | 'non-uniform' | 'saturated';
+}
+
+export interface QualityReport {
+  /** Combined signal-quality index, 0..1. */
+  sqi: number;
+  spectralRatio: number;   // 0..1
+  methodAgreement: number; // 0..1 (FFT vs. peak HR)
+  clipPenalty: number;     // 0..1
+  motionPenalty: number;   // 0..1
+}
+
+export interface HrEstimate {
+  bpm: number;
+  bpmFft: number;
+  bpmPeaks: number | null;
+  quality: QualityReport;
+  /** End time (ms) of the analysis window this estimate belongs to. */
+  windowEndT: number;
+}
+
+export interface MeasurementResult {
+  bpm: number;
+  confidence: 'high' | 'medium' | 'low';
+  sqiMean: number;
+  durationSec: number;
+  fpsMean: number;
+  estimates: HrEstimate[];
+  algorithmVersion: string;
+}
+
+/** Abstraction that lets the pipeline run from a camera, a recording or a generator. */
+export interface FrameSource {
+  readonly kind: 'camera' | 'recorded' | 'synthetic';
+  start(onSample: (s: FrameSample) => void): Promise<SourceInfo>;
+  stop(): Promise<void>;
+}
+
+export interface SourceInfo {
+  width: number;
+  height: number;
+  torch: 'on' | 'unsupported' | 'failed';
+  nominalFps?: number;
+  deviceLabel?: string;
+}
+```
+
+**Key pure function signatures (`src/core/dsp/`):**
+
+```ts
+resampleUniform(t: Float64Array, x: Float64Array, fsHz: number): { t: Float64Array; x: Float64Array };
+detrendMovingAverage(x: Float64Array, windowSamples: number): Float64Array;
+butterworthBandpassH(f: Float64Array, lowHz: number, highHz: number, order: number): Float64Array; // G&W Ch. 4
+applyFrequencyFilter(x: Float64Array, fsHz: number, H: (f: Float64Array) => Float64Array, padSamples: number): Float64Array;
+hann(n: number): Float64Array;
+fftReal(x: Float64Array, nfft: number): { re: Float64Array; im: Float64Array };
+ifft(re: Float64Array, im: Float64Array): { re: Float64Array; im: Float64Array };
+powerSpectrum(x: Float64Array, fsHz: number, nfft: number): { f: Float64Array; p: Float64Array };
+dominantFrequency(f: Float64Array, p: Float64Array, minHz: number, maxHz: number): { hz: number; power: number };
+findPeaks(x: Float64Array, opts: { minDistance: number; minProminence: number }): Int32Array;
+hrFromPeaks(peakIdx: Int32Array, fsHz: number): number | null;
+computeQuality(input: QualityInput): QualityReport;
+```
+
+**Vision (`src/core/vision/`):**
+
+```ts
+reduceRoi(pixels: Uint8ClampedArray, width: number, height: number): Omit<FrameSample, 't'>;
+detectFinger(s: FrameSample, cfg: FingerConfig): FingerStatus;
+```
+
+**Pipeline (`src/core/pipeline/hrPipeline.ts`):** a stateful but DOM-free class.
+
+```ts
+class HrPipeline {
+  constructor(cfg: AppConfig);
+  push(sample: FrameSample): PipelineUpdate;   // called per frame
+  finalize(): MeasurementResult | null;          // called at end
+  reset(): void;
+}
+interface PipelineUpdate {
+  finger: FingerStatus;
+  fps: number;
+  waveformTail: Float32Array;   // last ~5 s of filtered signal for display
+  latest?: HrEstimate;          // emitted once per hop (1 s)
+}
+```
+
+---
+
+## 5. Algorithm Specification (v1)
+
+`ALGORITHM_VERSION = "1.0.0"`
+
+```mermaid
+flowchart LR
+    A["FrameSample stream"] --> B["Finger gate (debounced)"]
+    B --> C["Ring buffer (raw r, t), 30 s"]
+    C --> D["Every 1 s: take last 10 s window"]
+    D --> E["Resample to 30 Hz"]
+    E --> F["Invert + normalize (x - mean) / mean"]
+    F --> G["Detrend (moving avg 1.0 s)"]
+    G --> H["Butterworth BP 0.7-3.5 Hz, order 2, frequency domain (FFT, H(f), IFFT)"]
+    H --> I1["Hann + FFT (nfft 2048) + parabolic peak interp."]
+    H --> I2["findPeaks (min dist 0.28 s) then median IBI"]
+    I1 --> J["SQI"]
+    I2 --> J
+    J --> K["Accept if SQI >= 0.5"]
+    K --> L["Final: median of accepted estimates"]
+```
+
+### 5.1 Steps
+
+| # | Step | Specification | G&W reference |
+|---|---|---|---|
+| 1 | **ROI reduction** (main thread) | Draw the center 50% of the video frame onto a 64×64 `OffscreenCanvas` / canvas. Compute mean R, G, B, std of R, and the share of pixels with R ≥ 250. | Ch. 2 (sampling, interpolation, mean/std as statistical descriptors); Ch. 3 (histogram, for the clip ratio); Ch. 6 (RGB channels) |
+| 2 | **Finger gate** | `present = r ≥ 100 && r / max(g,1) ≥ 2.0 && rStd ≤ 30 && clipRatio ≤ 0.6`. The status changes only after **15 consecutive** frames agree (≈ 0.5 s debounce). Optional variants: HSI colour model and Otsu threshold (§5.3). | Ch. 6 (colour segmentation); Ch. 10 (thresholding) |
+| 3 | **Buffering** | Fixed-capacity ring buffer (30 s × 60 fps = 1800 samples) of `(t, r)`. Clear it when the finger is lost. | – |
+| 4 | **Windowing** | Window = 10 s, hop = 1 s. Start estimating once ≥ 10 s of finger-present data exists. The first 3 s after the finger is detected are the **calibration** period (discarded). | – |
+| 5 | **Resampling** | Linear interpolation onto a uniform 30 Hz grid. Measure the real FPS as `(N-1)/(t_last - t_first)`. **Abort the window if FPS < 15** or any gap > 200 ms. | Ch. 2 (interpolation); Ch. 4 (sampling, aliasing) |
+| 6 | **Normalisation** | `x = -(r - mean(r)) / mean(r)`. The sign inversion makes systolic peaks point up, because more blood means less transmitted light. | Ch. 3 (intensity transformations: negative, scaling) |
+| 7 | **Detrending** | Subtract a centered moving average (1.0 s = 30 samples), i.e. a 1D box (averaging) smoothing filter. | Ch. 3 (smoothing spatial filters, box kernel) |
+| 8 | **Band-pass** | Frequency-domain Butterworth band-pass of order n = 2: reflection-pad the window by 1 s on each side, zero-pad to `nfft` (avoids wraparound error), FFT, multiply by `H(f) = H_HP(f) · H_LP(f)` with `H_LP(f) = 1 / (1 + (|f| / f_H)^(2n))` and `H_HP(f) = 1 / (1 + (f_L / |f|)^(2n))` (`H_HP(0) = 0`), `f_L = 0.7 Hz`, `f_H = 3.5 Hz`, inverse FFT, crop the padding. H is real and symmetric, so the filter has **zero phase** by construction (no forward-backward pass needed). | Ch. 4 (DFT, zero-padding/wraparound, Butterworth lowpass/highpass, bandpass = product of HP and LP) |
+| 9 | **Frequency estimate** | Apply a Hann window, zero-pad to `nfft = 2048` (resolution ≈ 0.88 BPM at 30 Hz), find the max of `|X|²` within 0.7–3.5 Hz, refine with parabolic interpolation. `bpmFft = 60 · f_peak`. | Ch. 4 (FFT, power spectrum, windowing) |
+| 10 | **Harmonic check** | If the power at `f_peak/2` (when within band) is ≥ 50% of the peak power, use `f_peak/2`. This guards against locking onto the 2nd harmonic. | Ch. 4 (spectrum interpretation) |
+| 11 | **Time-domain estimate** | `findPeaks` with min distance 0.28 s (≈ 214 BPM max) and min prominence = 0.3 · std(x). `bpmPeaks = 60 / median(IBI)`; return null if fewer than 4 peaks. | Outside the book (1D signal processing); median is the order-statistic idea from Ch. 3/5 |
+| 12 | **SQI** | See §5.2. | Ch. 5 (noise models, periodic noise) |
+| 13 | **Window estimate** | `bpm = bpmFft` if `bpmPeaks` is null or differs by > 8 BPM; otherwise `bpm = 0.5·(bpmFft + bpmPeaks)`. | – |
+| 14 | **Final result** | Keep estimates with SQI ≥ 0.5. If at least 5 are accepted: `bpm = round(median(accepted))`. Otherwise there is no result and the user is asked to retry. | Ch. 3/5 (median filtering for outlier rejection) |
+| 15 | **Confidence** | `high` if mean SQI ≥ 0.75 and the IQR of accepted estimates ≤ 4 BPM; `medium` if mean SQI ≥ 0.6; otherwise `low`. | – |
+
+> [!NOTE]
+> **Why frequency-domain filtering (ADR-006):** G&W Ch. 4 defines the Butterworth filter directly by its transfer function H. Applying it as FFT → multiply → IFFT keeps the implementation identical to the book, gives zero phase shift without `filtfilt`, and reuses the FFT module. Unlike the analogue/IIR Butterworth, `|H| = 0.5` (not −3 dB) at the cut-off frequency, as in the book's definition. The cost is that it only works on finite windows, which is fine because the pipeline already processes 10 s windows.
+
+### 5.2 Signal Quality Index
+
+$$
+\text{SQI} = 0.5 \cdot S_{spec} + 0.3 \cdot S_{agree} + 0.2 \cdot S_{motion} - P_{clip}
+$$
+
+Clamp the result to [0, 1].
+
+| Term | Definition |
+|---|---|
+| \(S_{spec}\) | Power within ±0.15 Hz of the peak **plus** ±0.15 Hz of its 2nd harmonic, divided by the total power in 0.7–3.5 Hz (the in-band harmonic is included only if it falls below 3.5 Hz). |
+| \(S_{agree}\) | `max(0, 1 - |bpmFft - bpmPeaks| / 10)`; 0 if `bpmPeaks` is null. |
+| \(S_{motion}\) | `1 - min(1, std(diff(rawNormalized)) / 0.02)`. Large frame-to-frame jumps indicate motion or pressure changes. |
+| \(P_{clip}\) | `max(0, meanClipRatio - 0.3)`. |
+
+### 5.3 Optional Variants from the Textbook (Could)
+
+These are extra experiments that apply more course material. They are compared against the default rules in step 2 on the recorded dataset; they are only adopted if they are at least as accurate.
+
+| Variant | Description | G&W reference |
+|---|---|---|
+| **HSI finger detection** | Convert the mean ROI colour to HSI; finger present if hue is in the red range, saturation is high and intensity is above a threshold. Less sensitive to overall brightness than the R/G ratio. | Ch. 6 (HSI colour model, colour segmentation) |
+| **Otsu threshold** | Compute the red-channel histogram of the ROI and find the Otsu threshold; use the share of pixels above it as a coverage measure instead of the fixed `minRed`. | Ch. 10 (optimum global thresholding, Otsu's method) |
+
+> [!IMPORTANT]
+> All thresholds and weights above are **initial guesses**. Phase 2 (the Python prototype on recorded data) and Phase 11 (validation) will tune them. Any change bumps `ALGORITHM_VERSION`.
+
+---
+
+## 6. Configuration (Single Source of Truth)
+
+```ts
+// src/core/config.ts
+export const ALGORITHM_VERSION = '1.0.0';
+
+export const defaultConfig = {
+  camera: { width: 320, height: 240, frameRate: 30, facingMode: 'environment' as const },
+  roi: { fraction: 0.5, size: 64, clipLevel: 250 },
+  finger: { minRed: 100, minRedGreenRatio: 2.0, maxRedStd: 30, maxClipRatio: 0.6, debounceFrames: 15 },
+  timing: { calibrationSec: 3, measurementSec: 20, windowSec: 10, hopSec: 1, bufferSec: 30 },
+  signal: { resampleHz: 30, minFps: 15, maxGapMs: 200, detrendSec: 1.0 },
+  bandpass: { lowHz: 0.7, highHz: 3.5, order: 2, padSec: 1 }, // frequency-domain Butterworth (G&W Ch. 4)
+  spectrum: { nfft: 2048, harmonicRatio: 0.5 },
+  peaks: { minDistanceSec: 0.28, minProminenceStd: 0.3, minPeaks: 4 },
+  fusion: { maxDisagreementBpm: 8 },
+  quality: { wSpec: 0.5, wAgree: 0.3, wMotion: 0.2, clipFree: 0.3, accept: 0.5, peakBandHz: 0.15, motionRef: 0.02 },
+  result: { minAccepted: 5, highSqi: 0.75, highIqr: 4, mediumSqi: 0.6 },
+  ui: { waveformSec: 5, maxSessionSec: 60 },
+} as const;
+
+export type AppConfig = typeof defaultConfig;
+```
+
+In debug mode, the config can be overridden with URL params (e.g. `?debug=1&windowSec=8`) for field tuning.
+
+---
+
+## 7. Worker Message Protocol
+
+```ts
+// src/workers/protocol.ts
+export type ToWorker =
+  | { type: 'init'; config: AppConfig }
+  | { type: 'samples'; batch: FrameSample[] }      // batched every ~100 ms to reduce overhead
+  | { type: 'finalize' }
+  | { type: 'reset' };
+
+export type FromWorker =
+  | { type: 'ready'; algorithmVersion: string }
+  | { type: 'update'; finger: FingerStatus; fps: number; waveform: Float32Array; latest?: HrEstimate } // waveform is transferred
+  | { type: 'result'; result: MeasurementResult | null; reason?: 'low-quality' | 'insufficient-data' }
+  | { type: 'error'; message: string };
+```
+
+- **Batching:** the main thread collects samples and posts them every 100 ms (about 3 frames).
+- **Transferables:** the `waveform` Float32Array buffer is transferred, not copied.
+- `dspClient.ts` wraps the worker in a typed, promise- and event-based API, so the controller never touches `postMessage` directly.
+- **Fallback:** if Workers are unavailable, `dspClient` runs `HrPipeline` inline. This works because the pipeline is pure TS.
+
+---
+
+## 8. Measurement State Machine
+
+A hand-written finite state machine (FSM) with no library: a pure `transition(state, event) → state` function plus a controller that performs the side effects.
+
+| State | Entry actions | Events → Next state |
+|---|---|---|
+| `idle` | – | `START` → `requesting` |
+| `requesting` | open camera, torch on, wake lock, init worker | `READY` → `waitingFinger`; `FAIL(err)` → `error` |
+| `waitingFinger` | show "Cover camera **and** flash" | `FINGER_ON` → `calibrating`; `CANCEL` → `stopping`; `TIMEOUT(30 s)` → `error` |
+| `calibrating` | start a 3 s countdown, reset the pipeline | `FINGER_OFF` → `waitingFinger`; `CALIBRATED` → `measuring` |
+| `measuring` | progress ring (20 s), live HR | `FINGER_OFF` → `waitingFinger` (progress reset); `DONE` → `finalizing`; `CANCEL` → `stopping` |
+| `finalizing` | worker `finalize` | `RESULT_OK` → `result`; `RESULT_FAIL` → `retry` |
+| `result` | stop camera/torch, save record | `AGAIN` → `requesting`; `CLOSE` → `idle` |
+| `retry` | stop camera/torch, show tips | `AGAIN` → `requesting`; `CLOSE` → `idle` |
+| `error` | stop everything, show mapped message | `DISMISS` → `idle` |
+| `stopping` | stop camera/torch/wake lock | `STOPPED` → `idle` |
+
+**Global guards:** `visibilitychange: hidden` → `CANCEL`; `pagehide` → stop everything right away; a session longer than `maxSessionSec` → `DONE`.
+
+---
+
+## 9. Camera & Torch Service Details
+
+```ts
+// Pseudocode for camera.service.ts
+async function openRearCamera(cfg): Promise<{ stream; track; info }> {
+  assertSecureContext();                                   // throws InsecureContextError
+  let stream = await getUserMedia({ video: {
+    facingMode: { ideal: 'environment' },
+    width: { ideal: cfg.width }, height: { ideal: cfg.height },
+    frameRate: { ideal: cfg.frameRate } }, audio: false });
+
+  // Multi-lens phones: after permission, labels are available. If the chosen
+  // track has no torch capability, try other 'back' cameras until one does.
+  stream = await preferTorchCapableBackCamera(stream);
+
+  const track = stream.getVideoTracks()[0];
+  await tryLockCameraSettings(track); // exposureMode/whiteBalanceMode/focusMode: 'manual'|'continuous' if supported; ignore failures
+  return { stream, track, info: describe(track) };
+}
+```
+
+```ts
+// torch.service.ts
+async function setTorch(track, on: boolean): Promise<'on' | 'off' | 'unsupported' | 'failed'> {
+  const caps = track.getCapabilities?.() as any;
+  if (!caps?.torch) return 'unsupported';
+  try { await track.applyConstraints({ advanced: [{ torch: on } as any] }); return on ? 'on' : 'off'; }
+  catch { return 'failed'; }
+}
+```
+
+**Frame loop (`CameraFrameSource`):**
+- Use `video.requestVideoFrameCallback((now, meta) => …)` with `meta.mediaTime * 1000` as `t`; fall back to `requestAnimationFrame` + `performance.now()`.
+- Draw onto the 64×64 canvas with `ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 64, 64)`, then `getImageData`, then `reduceRoi`.
+- The canvas context is created with `{ willReadFrequently: true }`.
+- Ignore frames whose `mediaTime` equals the previous one (duplicates).
+
+**Cleanup contract:** `stop()` turns the torch off, calls `track.stop()` on all tracks, clears `video.srcObject`, and cancels the frame callback. It is **idempotent** and is always called in `finally`.
+
+**Other FrameSources:**
+- `RecordedFrameSource`: replays a CSV (`t,r,g,b,rStd,clipRatio`) in real time or as fast as possible. Used for integration tests and debug replay.
+- `SyntheticFrameSource`: generates a PPG from `syntheticPpg(params)`. Used for demos and tests.
+
+---
+
+## 10. UI Implementation
+
+### 10.1 Routes / Pages (hash router, no library)
+| Route | Page | Contents |
+|---|---|---|
+| `#/` | `HomePage` | Last result, "Measure" button, link to history, disclaimer footer |
+| `#/onboarding` | `OnboardingPage` | 3-step illustrated guide (shown on first launch) |
+| `#/measure` | `MeasurePage` | Hidden `<video>`, status banner, `WaveformCanvas`, `ProgressRing`, `QualityMeter`, live BPM, Cancel |
+| `#/result` | `ResultPage` | BPM, confidence badge, actions, disclaimer |
+| `#/history` | `HistoryPage` | List and sparkline; delete all; CSV export |
+| `#/about` | `AboutPage` | How it works, privacy, version, disclaimer |
+| `#/debug` | `DebugPage` | Raw/filtered plots, spectrum, FPS, config overrides, CSV recorder (enabled with `?debug=1`) |
+
+### 10.2 Components
+`Button`, `StatusBanner` (`aria-live="polite"`), `WaveformCanvas`, `SpectrumCanvas`, `ProgressRing`, `QualityMeter` (colour **and** text label), `ConfidenceBadge`, `Disclaimer`, `ErrorView`.
+
+### 10.3 Live Hints Mapping
+| Condition | Hint |
+|---|---|
+| `finger.reason = 'too-dark'` | "Cover both the camera **and** the flash with your fingertip." |
+| `finger.reason = 'not-red'` | "Place your fingertip fully over the camera." |
+| `finger.reason = 'non-uniform'` | "Cover the whole lens." |
+| `finger.reason = 'saturated'` | "Press a little more gently." |
+| `motionPenalty > 0.5` | "Hold still." |
+| `torch = 'unsupported'` | "Flash not available. Measure near a bright lamp." |
+
+### 10.4 Styling
+Plain CSS with custom properties (design tokens), mobile-first, dark theme by default (it also reduces glare), and support for `prefers-reduced-motion`.
+
+### 10.5 i18n
+`src/ui/i18n/{en,tr}.json` plus a tiny `t(key)` helper. Language is detected from `navigator.language`.
+
+---
+
+## 11. Storage Schema
+
+IndexedDB database `hr-app`, version 1.
+
+| Store | Key | Value |
+|---|---|---|
+| `measurements` | `id` (auto-increment), index `byDate` | `{ id, createdAt: ISOString, bpm, confidence, sqiMean, durationSec, fpsMean, algorithmVersion, device: { ua, torch } }` |
+| `settings` | `key` | `{ key, value }`, e.g. `onboardingDone`, `language`, `measurementSec` |
+
+- Never store frames or the raw signal by default. Raw CSV is kept only when the user explicitly records in debug mode.
+- `deleteAll()` clears both stores.
+- Migrations live in `storage/migrations.ts`, keyed by DB version.
+
+---
+
+## 12. Error Model
+
+```ts
+abstract class AppError extends Error { abstract code: string; abstract userMessageKey: string; recoverable = true; }
+class InsecureContextError    extends AppError { code = 'E_INSECURE';     userMessageKey = 'err.insecure'; }
+class CameraUnavailableError  extends AppError { code = 'E_NO_CAMERA';    userMessageKey = 'err.noCamera'; }
+class PermissionDeniedError   extends AppError { code = 'E_PERMISSION';   userMessageKey = 'err.permission'; }
+class CameraInUseError        extends AppError { code = 'E_IN_USE';       userMessageKey = 'err.inUse'; }
+class LowFrameRateError       extends AppError { code = 'E_LOW_FPS';      userMessageKey = 'err.lowFps'; }
+class FingerTimeoutError      extends AppError { code = 'E_NO_FINGER';    userMessageKey = 'err.noFinger'; }
+class WorkerError             extends AppError { code = 'E_WORKER';       userMessageKey = 'err.generic'; }
+```
+
+`mapMediaError(e: DOMException): AppError` maps `NotAllowedError` → Permission, `NotFoundError`/`OverconstrainedError` → Unavailable, and `NotReadableError` → InUse.
+
+---
+
+## 13. Implementation Phases
+
+```mermaid
+flowchart LR
+    P0["P0 Repo and Tooling"] --> P1["P1 Spike"]
+    P1 --> P2["P2 Data and Python Reference"]
+    P0 --> P3["P3 Core DSP (TS)"]
+    P2 --> P3
+    P0 --> P4["P4 Vision and FrameSources"]
+    P1 --> P4
+    P3 --> P5["P5 Pipeline and Worker"]
+    P4 --> P5
+    P5 --> P6["P6 State Machine and Controller"]
+    P6 --> P7["P7 UI"]
+    P7 --> P8["P8 Storage, History, Export"]
+    P7 --> P9["P9 PWA, Security, A11y, i18n"]
+    P5 --> P10["P10 E2E, Regression, Perf"]
+    P8 --> P11["P11 Validation and Tuning"]
+    P9 --> P11
+    P10 --> P11
+    P11 --> P12["P12 Release v1.0"]
+```
+
+| Phase | Objective | Key outputs | Exit criteria |
+|---|---|---|---|
+| **P0 Repo & tooling** | Working skeleton with quality gates | Vite + TS + Preact, ESLint/Prettier, Vitest, Husky, CI, Netlify previews | `npm run ci` green; preview URL opens on a phone over HTTPS |
+| **P1 Spike** | Prove camera + torch + signal on real phones | `/spike` page: torch toggle, live mean-R plot, FPS readout, CSV download | Device matrix filled for ≥ 3 phones; **go/no-go** recorded in ADR-005 |
+| **P2 Data & reference** | Real data and a reference algorithm | ≥ 20 recorded CSVs with reference HR; `reference_dsp.py`; tuning notebook | Python MAE ≤ 5 BPM on the recorded set; parameters copied into `config.ts` |
+| **P3 Core DSP** | Pure TS DSP library | `resample`, `detrend`, `fft` (+ inverse), `butterworth` (frequency domain), `freqFilter`, `spectrum`, `peaks`, `quality`, `syntheticPpg` | ≥ 90% coverage; golden tests match Python within tolerance |
+| **P4 Vision & sources** | Frames in, `FrameSample` out | `reduceRoi`, `detectFinger`, `CameraFrameSource`, `RecordedFrameSource`, `SyntheticFrameSource`, camera/torch services | Debug page shows live samples; finger detection works on 3 phones |
+| **P5 Pipeline & worker** | End-to-end estimate from any source | `HrPipeline`, `dsp.worker.ts`, `protocol.ts`, `dspClient.ts` | Integration test: recorded CSVs → MAE ≤ 5 BPM; main thread never blocks > 16 ms |
+| **P6 State & controller** | Lifecycle orchestration | `measurementMachine.ts` (pure), `measurementController.ts` | All transitions unit-tested; cleanup verified (torch off) on every exit path |
+| **P7 UI** | Usable MVP | Pages, components, hints, error views | Full measurement on a real phone with no dev tools |
+| **P8 Storage** | Persistence | `storage.service.ts`, history page, CSV export, delete-all | Records survive reload; delete-all verified |
+| **P9 Hardening** | Production qualities | PWA, CSP headers, a11y fixes, i18n (en/tr), disclaimer, privacy page | Lighthouse ≥ 90 on all categories; axe reports 0 serious issues |
+| **P10 Automation** | Automated confidence | Playwright E2E with fake video, accuracy-regression job, Lighthouse CI, bundle budget | All run in CI and gate merges |
+| **P11 Validation** | Prove accuracy | Study per protocol, Bland–Altman, tuned parameters, `validation-report.md` | MAE ≤ 5 BPM at rest; per-skin-tone results reported |
+| **P12 Release** | Ship v1.0.0 | Tag, changelog, prod deploy, README with demo, final docs | DoD satisfied; release checklist done |
+
+---
+
+## 14. Testing Implementation per Phase
+
+| Phase | Tests added |
+|---|---|
+| P3 | Unit: FFT vs. known sines and NumPy vectors; FFT → IFFT round trip; filter frequency response (`|H| = 0.5` at the cut-offs, ≈ 1 in the passband, zero phase on a sine); resample with jittered timestamps; detrend removes ramps; peaks on pulse trains; property tests with `fast-check` (HR ∈ [45,180], SNR ≥ 10 dB → error ≤ 3 BPM) |
+| P3 | Golden: `tests/fixtures/golden/*.json` produced by `research/export_golden.py` (the Python reference uses the same NumPy FFT-based filter, not SciPy `filtfilt`); TS output must match within `1e-6` (filters) or ±0.5 BPM (HR) |
+| P4 | Unit: `reduceRoi` on synthetic pixel arrays; `detectFinger` truth table (red / dark / normal scene / saturated) |
+| P5 | Integration: `RecordedFrameSource` → `HrPipeline` over the whole dataset; report MAE; dropped-frame and FPS-drop robustness |
+| P6 | Unit: transition table exhaustively; controller with mocked services; **cleanup assertions** (torch off, tracks stopped) on cancel/error/visibility hidden |
+| P7 | Component tests (`@testing-library/preact`) for hints, badges, error views |
+| P10 | E2E (Playwright + `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=tests/fixtures/video/finger_72bpm.y4m`): happy path shows a result within ±5 of 72; permission denied; finger removed |
+| P10 | `npm run accuracy` → fails CI if dataset MAE goes above the baseline + 0.5 BPM |
+
+---
+
+## 15. Tooling & Scripts
+
+```jsonc
+// package.json (scripts)
+{
+  "dev": "vite --host",                 // HTTPS via @vitejs/plugin-basic-ssl for phone testing on LAN
+  "build": "tsc --noEmit && vite build",
+  "preview": "vite preview --host",
+  "lint": "eslint . --max-warnings 0",
+  "format": "prettier --write .",
+  "typecheck": "tsc --noEmit",
+  "test": "vitest run --coverage",
+  "test:watch": "vitest",
+  "test:e2e": "playwright test",
+  "accuracy": "vitest run tests/accuracy --reporter=verbose",
+  "ci": "npm run lint && npm run typecheck && npm run test && npm run accuracy && npm run build"
+}
+```
+
+**GitHub Actions jobs:** `quality` (lint, typecheck, unit + coverage) → `accuracy` → `build` → `e2e` → `lighthouse` → `deploy` (Netlify preview for PRs, production for `main`).
+
+**Python (`/research`):** `requirements.txt` (`numpy`, `scipy`, `pandas`, `matplotlib`, `jupyter`), `reference_dsp.py`, `export_golden.py`, `notebooks/01_explore.ipynb`, `notebooks/02_tune.ipynb`, `notebooks/03_bland_altman.ipynb`.
+
+**Video fixtures:** convert recorded phone clips with `ffmpeg -i in.mp4 -vf scale=320:240 -r 30 -pix_fmt yuv420p out.y4m`.
+
+---
+
+## 16. Timeline
+
+Assumes one developer working part-time (about 15–20 h/week). Halve it for full-time or a two-person team.
+
+| Week | Phases | Milestone |
+|---|---|---|
+| 1 | P0, P1 | Skeleton deployed; spike on phones; go/no-go |
+| 2 | P2 | Data recorded; Python reference working |
+| 3–4 | P3, P4 (parallel) | DSP library + vision/sources tested |
+| 5 | P5 | End-to-end estimate from recordings and live camera |
+| 6 | P6, P7 | MVP usable on a phone (**internal demo**) |
+| 7 | P8, P9 | History, PWA, a11y, i18n |
+| 8 | P10 | CI fully gated (E2E, accuracy, Lighthouse) |
+| 9 | P11 | Validation study and tuning |
+| 10 | P12 | **v1.0.0 release** |
+
+---
+
+## 17. Open Questions
+
+| # | Question | Needed by | Default if unanswered |
+|---|---|---|---|
+| Q1 | Academic project or commercial product? (affects validation rigour and licensing) | P0 | Academic, MIT license |
+| Q2 | Is iOS support a hard requirement? | P1 (spike result) | Best-effort, no-torch fallback |
+| Q3 | Which reference device is available for validation? | P2 | Fingertip pulse oximeter |
+| Q4 | UI languages? | P9 | English + Turkish |
+| Q5 | Measurement duration preference (20 s vs. 30 s)? | P7 | 20 s, configurable |
+| Q6 | Opt-in anonymous diagnostics (FPS, torch support)? | P9 | Off |

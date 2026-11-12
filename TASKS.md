@@ -1,0 +1,266 @@
+# Heart Rate Web App: Task Breakdown
+
+> **Companion documents:** [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md) · [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)
+> **How to use:** Tick boxes as you go. Each task has an **ID**, an **estimate** (hours), its **dependencies**, and a **Done when** criterion. Copy tasks into GitHub Issues/Projects if you like (one issue per task; use the phase as a label).
+
+**Legend:** `P` = priority (**M**ust / **S**hould / **C**ould) · `Est` = hours · `Deps` = must be finished first
+
+---
+
+## Progress Overview
+
+| Phase | Name | Tasks | Est. (h) | Status |
+|---|---|---|---|---|
+| P0 | Repo & Tooling | 10 | 9 | 🟨 In progress (T0.10 Netlify left) |
+| P1 | Technical Spike | 8 | 11 | ⬜ Not started |
+| P2 | Data & Python Reference | 9 | 18 | ⬜ Not started |
+| P3 | Core DSP (TypeScript) | 14 | 29 | ⬜ Not started |
+| P4 | Vision & Frame Sources | 12 | 21 | ⬜ Not started |
+| P5 | Pipeline & Worker | 8 | 17 | ⬜ Not started |
+| P6 | State Machine & Controller | 6 | 12 | ⬜ Not started |
+| P7 | User Interface | 14 | 26.5 | ⬜ Not started |
+| P8 | Storage, History, Export | 6 | 9 | ⬜ Not started |
+| P9 | PWA, Security, A11y, i18n | 10 | 15 | ⬜ Not started |
+| P10 | Test Automation & Perf | 8 | 16 | ⬜ Not started |
+| P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
+| P12 | Release | 7 | 7 | ⬜ Not started |
+| | **Total** | **120** | **≈ 213** | |
+
+> **Textbook basis:** the processing methods follow Gonzalez & Woods, *Digital Image Processing*, 4th ed. (G&W). See Implementation Plan §5.1 for the chapter of each step.
+
+---
+
+## P0: Repo & Tooling
+
+- [x] **T0.1** Create the Git repo, `.gitignore`, `.editorconfig`, `LICENSE` (MIT), and a minimal `README.md` · P:M · Est:0.5 · Deps:–
+  - *Done when:* the repo is pushed to GitHub with branch protection on `main`.
+- [x] **T0.2** Scaffold Vite + TypeScript + Preact (`npm create vite@latest -- --template preact-ts`) · P:M · Est:0.5 · Deps:T0.1
+  - *Done when:* `npm run dev` serves the app.
+- [x] **T0.3** Turn on TS strict mode (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`) and path aliases (`@core`, `@services`, …) · P:M · Est:0.5 · Deps:T0.2
+- [x] **T0.4** Set up ESLint (typescript-eslint) and Prettier, plus import-boundary rules from Implementation Plan §3 · P:M · Est:1.5 · Deps:T0.3
+  - *Done when:* importing `document` inside `src/core` fails lint.
+- [x] **T0.5** Add Husky + lint-staged pre-commit hook (lint + format) and commitlint (Conventional Commits) · P:S · Est:0.5 · Deps:T0.4
+- [x] **T0.6** Set up Vitest with coverage (v8) and a sample test · P:M · Est:0.5 · Deps:T0.3
+- [x] **T0.7** Create the folder skeleton (`src/core/{dsp,vision,pipeline}`, `services`, `workers`, `state`, `ui`, `tests/{unit,integration,e2e,fixtures,accuracy}`, `docs/adr`, `research`) · P:M · Est:0.5 · Deps:T0.2
+- [x] **T0.8** Add local HTTPS for phone testing (`@vitejs/plugin-basic-ssl`, `vite --host`) · P:M · Est:0.5 · Deps:T0.2
+  - *Done when:* the dev server opens on a phone on the same Wi-Fi via `https://<lan-ip>:5173`.
+- [x] **T0.9** Add a GitHub Actions `ci.yml` (install → lint → typecheck → test → build) · P:M · Est:1.5 · Deps:T0.4, T0.6
+- [ ] **T0.10** Connect Netlify (or Vercel): preview deploy per PR, production deploy from `main` · P:M · Est:2 · Deps:T0.9
+  - *Done when:* a PR comment shows a preview URL that works on a phone.
+
+---
+
+## P1: Technical Spike (Go / No-Go)
+
+> Throw-away code under `/spike` (it is deleted or archived after P1). Speed matters more than code quality here.
+
+- [ ] **T1.1** Spike page: open the rear camera with `getUserMedia` and show the video · P:M · Est:1 · Deps:T0.8
+- [ ] **T1.2** Torch toggle via `applyConstraints({advanced:[{torch}]})`; show `getCapabilities()` JSON on screen · P:M · Est:1.5 · Deps:T1.1
+- [ ] **T1.3** On multi-lens phones, enumerate back cameras and find the one with torch capability · P:M · Est:2 · Deps:T1.2
+- [ ] **T1.4** Frame loop with `requestVideoFrameCallback`; compute mean R/G/B over the centre ROI; show live FPS · P:M · Est:1.5 · Deps:T1.1
+- [ ] **T1.5** Live mean-R line plot (simple canvas) · P:M · Est:1 · Deps:T1.4
+- [ ] **T1.6** "Record 30 s" button that downloads a CSV (`t,r,g,b,rStd,clipRatio`) · P:M · Est:1 · Deps:T1.4
+- [ ] **T1.7** Test on at least 3 phones (≥ 2 Android, 1 iPhone if available); fill in `docs/device-matrix.md` (torch, FPS, signal visible?) · P:M · Est:2 · Deps:T1.2–T1.6
+- [ ] **T1.8** Write **ADR-005: Go/No-Go & supported platforms** (and ADR-001…004 and ADR-006 "Textbook basis & frequency-domain filtering" from the engineering plan) · P:M · Est:1 · Deps:T1.7
+  - *Done when:* the decision is recorded, and the iOS strategy is decided (fallback or native wrapper later).
+
+---
+
+## P2: Data Collection & Python Reference
+
+- [ ] **T2.1** Write `docs/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
+- [ ] **T2.2** Set up the Python environment: `research/requirements.txt`, venv, Jupyter · P:M · Est:0.5 · Deps:T0.7
+- [ ] **T2.3** Record ≥ 20 sessions of 30 s with the spike recorder while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T1.6, T2.1
+  - *Include:* rest and post-exercise; at least 2 devices; deliberately bad sessions (motion, pressure) labelled as such.
+- [ ] **T2.4** `notebooks/01_explore.ipynb`: plot raw signals, FPS jitter and spectra; note any artefacts · P:M · Est:2 · Deps:T2.3
+- [ ] **T2.5** `reference_dsp.py`: resample → normalise → detrend → frequency-domain Butterworth (NumPy FFT → H(f) → IFFT, G&W Ch. 4) → FFT + peaks → SQI → final BPM (spec in Implementation Plan §5) · P:M · Est:4 · Deps:T2.2
+- [ ] **T2.6** `notebooks/02_tune.ipynb`: grid search over window length, band edges, detrend window and SQI threshold; report MAE · P:M · Est:3 · Deps:T2.4, T2.5
+  - *Done when:* MAE ≤ 5 BPM on clean sessions.
+- [ ] **T2.7** Copy the tuned parameters into `src/core/config.ts`; record the rationale in `docs/algorithm.md`, with the G&W chapter and formula for each step · P:M · Est:1 · Deps:T2.6
+- [ ] **T2.8** `export_golden.py`: export input/intermediate/output vectors as JSON to `tests/fixtures/golden/` · P:M · Est:1.5 · Deps:T2.5
+- [ ] **T2.9** Track datasets with Git LFS (or external storage plus a download script); add `datasets/README.md` with consent/anonymisation notes · P:S · Est:0.5 · Deps:T2.3
+
+---
+
+## P3: Core DSP Library (TypeScript, pure)
+
+> Every task includes its unit tests. Coverage target: ≥ 90% for `src/core/dsp`.
+
+- [ ] **T3.1** `types.ts` and `config.ts` exactly as specified in Implementation Plan §4 and §6 · P:M · Est:1 · Deps:T0.7
+- [ ] **T3.2** `ringBuffer.ts`: fixed-capacity typed-array circular buffer (`push`, `toArray(lastN)`, `clear`) · P:M · Est:1.5 · Deps:T3.1
+- [ ] **T3.3** `syntheticPpg.ts`: test signal generator (HR, drift, respiration, noise, motion spikes, clipping, timestamp jitter, dropped frames) · P:M · Est:3 · Deps:T3.1
+- [ ] **T3.4** `resample.ts`: linear interpolation onto a uniform grid, plus FPS and max-gap measurement · P:M · Est:2 · Deps:T3.1
+  - *Done when:* jittered timestamps (±5 ms) reconstruct a sine with RMSE < 1%.
+- [ ] **T3.5** `normalize.ts` and `detrend.ts` (centered moving-average subtraction) · P:M · Est:1.5 · Deps:T3.1
+- [ ] **T3.6** `butterworth.ts`: frequency-domain Butterworth transfer functions `H_LP`, `H_HP` and band-pass `H_BP = H_HP · H_LP` (G&W Ch. 4) · P:M · Est:1.5 · Deps:T3.1
+- [ ] **T3.7** `freqFilter.ts`: apply a filter in the frequency domain: reflection padding, zero-padding to `nfft`, FFT, multiply by H, inverse FFT, crop · P:M · Est:2.5 · Deps:T3.6, T3.8
+  - *Done when:* `|H| = 0.5` at the cut-offs and ≈ 1 in the passband; a sine inside the band comes out with zero phase shift; no wraparound artefacts at the window edges.
+- [ ] **T3.8** `fft.ts`: iterative radix-2 FFT with zero-padding, plus the inverse FFT · P:M · Est:3.5 · Deps:T3.1
+  - *Done when:* it matches NumPy golden vectors within 1e-9 relative error, and FFT → IFFT returns the input.
+- [ ] **T3.9** `spectrum.ts`: Hann window, power spectrum, `dominantFrequency` with parabolic interpolation and the harmonic check · P:M · Est:2.5 · Deps:T3.8
+- [ ] **T3.10** `peaks.ts`: `findPeaks` (min distance and prominence) and `hrFromPeaks` (median IBI) · P:M · Est:3 · Deps:T3.1
+- [ ] **T3.11** `quality.ts`: SQI terms (spectral ratio, agreement, motion, clip penalty) and their combination · P:M · Est:2.5 · Deps:T3.9, T3.10
+- [ ] **T3.12** `stats.ts`: median, IQR, mean, std helpers · P:M · Est:1 · Deps:T3.1
+- [ ] **T3.13** Golden tests: run each TS stage against `tests/fixtures/golden/*.json` · P:M · Est:2 · Deps:T2.8, T3.4–T3.11
+- [ ] **T3.14** Property-based tests with `fast-check`: for any HR ∈ [45,180] and SNR ≥ 10 dB, the error is ≤ 3 BPM · P:S · Est:1.5 · Deps:T3.3, T3.11
+
+---
+
+## P4: Vision & Frame Sources
+
+- [ ] **T4.1** `vision/roi.ts`: `reduceRoi(pixels, w, h)` returns mean RGB, rStd and clipRatio in a single pass · P:M · Est:1.5 · Deps:T3.1
+- [ ] **T4.2** `vision/fingerDetector.ts`: rules plus `reason`, and a debouncer (N consecutive frames) · P:M · Est:2 · Deps:T4.1
+  - *Done when:* a truth-table test covers red / dark / normal scene / saturated / non-uniform.
+- [ ] **T4.3** `services/errors.ts`: `AppError` hierarchy and `mapMediaError()` (Implementation Plan §12) · P:M · Est:1 · Deps:T3.1
+- [ ] **T4.4** `services/camera.service.ts`: secure-context check, `getUserMedia`, torch-capable back-camera selection, optional exposure/WB lock, idempotent `stop()` · P:M · Est:3 · Deps:T1.8, T4.3
+- [ ] **T4.5** `services/torch.service.ts`: `setTorch(track, on)` returns `'on'|'off'|'unsupported'|'failed'` · P:M · Est:1 · Deps:T4.4
+- [ ] **T4.6** `services/frameSource/CameraFrameSource.ts`: `requestVideoFrameCallback` loop with rAF fallback, 64×64 canvas (`willReadFrequently`), duplicate-frame skipping · P:M · Est:3 · Deps:T4.1, T4.4, T4.5
+- [ ] **T4.7** `services/frameSource/RecordedFrameSource.ts`: CSV replay (real-time or fast mode) · P:M · Est:2 · Deps:T3.1
+- [ ] **T4.8** `services/frameSource/SyntheticFrameSource.ts`: wraps `syntheticPpg` · P:S · Est:1 · Deps:T3.3
+- [ ] **T4.9** `services/wakeLock.service.ts`: Screen Wake Lock with silent fallback · P:S · Est:0.5 · Deps:–
+- [ ] **T4.10** Manual check on 3 phones: the debug page shows live samples and the finger status flips correctly · P:M · Est:3 · Deps:T4.6
+- [ ] **T4.11** *(optional)* HSI finger detection: convert the ROI mean colour to HSI and threshold hue/saturation/intensity (G&W Ch. 6); compare with the R/G rule on the dataset · P:C · Est:1.5 · Deps:T4.2, T2.3
+- [ ] **T4.12** *(optional)* Otsu threshold on the ROI red-channel histogram as a finger-coverage measure (G&W Ch. 10); compare with the fixed `minRed` rule · P:C · Est:1.5 · Deps:T4.1, T2.3
+
+---
+
+## P5: Pipeline & Web Worker
+
+- [ ] **T5.1** `core/pipeline/hrPipeline.ts`: `push(sample)`, buffering, finger gating, calibration skip, a 10 s window every 1 s hop, per-window estimate (Implementation Plan §5 steps 3–13) · P:M · Est:4 · Deps:P3, T4.2
+- [ ] **T5.2** `HrPipeline.finalize()`: acceptance filter, median, confidence classification (steps 14–15) · P:M · Est:1.5 · Deps:T5.1
+- [ ] **T5.3** `workers/protocol.ts`: `ToWorker` / `FromWorker` discriminated unions · P:M · Est:0.5 · Deps:T3.1
+- [ ] **T5.4** `workers/dsp.worker.ts`: message handling, transferable waveform, error reporting · P:M · Est:2 · Deps:T5.1, T5.3
+- [ ] **T5.5** `services/dspClient.ts`: typed wrapper with sample batching (100 ms), event callbacks, and an inline fallback if there is no Worker · P:M · Est:2.5 · Deps:T5.4
+- [ ] **T5.6** Integration test: `RecordedFrameSource` → `HrPipeline` across `datasets/` prints MAE per file and overall · P:M · Est:2.5 · Deps:T4.7, T5.2
+  - *Done when:* overall MAE ≤ 5 BPM on clean sessions, and bad sessions return `null` or `low` confidence.
+- [ ] **T5.7** Robustness tests: 20% dropped frames, an FPS drop to 12 (window aborted), finger lost mid-window (buffer reset) · P:M · Est:2 · Deps:T5.1
+- [ ] **T5.8** Performance check: in a DevTools profile on a mid-range phone, no main-thread task over 16 ms during measurement · P:S · Est:2 · Deps:T5.5, T4.6
+
+---
+
+## P6: State Machine & Controller
+
+- [ ] **T6.1** `state/measurementMachine.ts`: states, events and a pure `transition()` (Implementation Plan §8) · P:M · Est:2 · Deps:T3.1
+- [ ] **T6.2** Exhaustive unit tests of the transition table, including invalid events (ignored) · P:M · Est:2 · Deps:T6.1
+- [ ] **T6.3** `state/measurementController.ts`: runs entry actions (camera, torch, worker, wake lock), timers (calibration, measurement, finger timeout, max session), and exposes signals for the UI · P:M · Est:4 · Deps:T6.1, T4.6, T5.5, T4.9
+- [ ] **T6.4** Global guards: `visibilitychange`, `pagehide`, and `beforeunload` trigger cleanup · P:M · Est:1 · Deps:T6.3
+- [ ] **T6.5** Controller tests with mocked services: **torch off and tracks stopped** on success, cancel, error and tab hide · P:M · Est:2 · Deps:T6.3, T6.4
+- [ ] **T6.6** Measurement progress pauses/resets correctly when the finger is removed · P:M · Est:1 · Deps:T6.3
+
+---
+
+## P7: User Interface
+
+- [ ] **T7.1** Design tokens and base CSS (dark theme, mobile-first, reduced-motion) · P:M · Est:2 · Deps:T0.2
+- [ ] **T7.2** Low-fi wireframes for all pages (paper or Figma); quick review · P:S · Est:2 · Deps:–
+- [ ] **T7.3** Hash router and app shell (header, footer disclaimer) · P:M · Est:1.5 · Deps:T0.2
+- [ ] **T7.4** Base components: `Button`, `StatusBanner` (aria-live), `ErrorView`, `Disclaimer` · P:M · Est:2 · Deps:T7.1
+- [ ] **T7.5** `WaveformCanvas`: ring-buffered, throttled to ~30 FPS, DPR-aware · P:M · Est:2.5 · Deps:T7.1
+- [ ] **T7.6** `ProgressRing`, `QualityMeter` (colour + text), `ConfidenceBadge` · P:M · Est:2 · Deps:T7.1
+- [ ] **T7.7** `OnboardingPage`: 3-step guide (finger over **camera and flash**, gentle pressure, hold still); shown on first launch · P:M · Est:2 · Deps:T7.4
+- [ ] **T7.8** `HomePage`: last result, Measure button, history link · P:M · Est:1.5 · Deps:T7.3
+- [ ] **T7.9** `MeasurePage`: wires the controller signals to banner, waveform, ring, quality and live BPM; Cancel button · P:M · Est:3 · Deps:T6.3, T7.5, T7.6
+- [ ] **T7.10** Live hints mapping (Implementation Plan §10.3) · P:M · Est:1 · Deps:T7.9
+- [ ] **T7.11** `ResultPage` and retry view with tips · P:M · Est:1.5 · Deps:T7.6
+- [ ] **T7.12** Error views for every `AppError` code, with recovery actions (e.g. how to re-enable camera permission) · P:M · Est:2 · Deps:T4.3, T7.4
+- [ ] **T7.13** `DebugPage` (`?debug=1`): raw/filtered plots, spectrum, FPS, config overrides via URL, CSV recorder · P:S · Est:3 · Deps:T7.5, T5.5
+- [ ] **T7.14** Haptic feedback on start/end (`navigator.vibrate`) when supported · P:C · Est:0.5 · Deps:T7.9
+- [ ] **T7.x Milestone:** a **full measurement works on a real phone without dev tools** (internal demo) ✅
+
+---
+
+## P8: Storage, History & Export
+
+- [ ] **T8.1** `services/storage.service.ts` with `idb`: `measurements` and `settings` stores, `byDate` index, migrations · P:M · Est:2 · Deps:T0.2
+- [ ] **T8.2** Save the result at the end of a successful measurement (including `algorithmVersion` and device info) · P:M · Est:1 · Deps:T8.1, T6.3
+- [ ] **T8.3** `HistoryPage`: list, sparkline and empty state · P:S · Est:2 · Deps:T8.1, T7.3
+- [ ] **T8.4** "Delete all data" with a confirmation dialog · P:M · Est:1 · Deps:T8.1
+- [ ] **T8.5** CSV export of history (and of raw debug recordings) · P:C · Est:1.5 · Deps:T8.1
+- [ ] **T8.6** Storage tests using `fake-indexeddb` · P:M · Est:1.5 · Deps:T8.1
+
+---
+
+## P9: PWA, Security, Accessibility, i18n
+
+- [ ] **T9.1** `vite-plugin-pwa`: manifest, icons (192/512/maskable), offline precache · P:S · Est:2 · Deps:T7.3
+  - *Done when:* the app installs to the home screen and loads offline.
+- [ ] **T9.2** Security headers in `netlify.toml`: CSP (no inline, `self` only), `Permissions-Policy: camera=(self)`, HSTS, `Referrer-Policy`, `X-Content-Type-Options` · P:M · Est:1.5 · Deps:T0.10
+- [ ] **T9.3** Enable Dependabot/Renovate and run `npm audit` in CI · P:M · Est:0.5 · Deps:T0.9
+- [ ] **T9.4** i18n helper and `en.json` / `tr.json`; extract all strings · P:S · Est:2.5 · Deps:P7
+- [ ] **T9.5** `AboutPage`: how it works, privacy statement, version and algorithm version, medical disclaimer · P:M · Est:1.5 · Deps:T7.3
+- [ ] **T9.6** Write `PRIVACY.md` (no data leaves the device; local storage only; how to delete it) · P:M · Est:1 · Deps:–
+- [ ] **T9.7** Accessibility audit with axe DevTools and Lighthouse; fix contrast, labels, focus order and touch targets · P:M · Est:2.5 · Deps:P7
+- [ ] **T9.8** Screen-reader pass (TalkBack): the result is announced and every control is labelled · P:S · Est:1 · Deps:T9.7
+- [ ] **T9.9** Graceful degradation when the torch is unsupported (hint plus lower confidence) · P:M · Est:1.5 · Deps:T6.3, T7.10
+- [ ] **T9.10** Unsupported-browser detection page (no `getUserMedia` / insecure context) · P:M · Est:1 · Deps:T4.3
+
+---
+
+## P10: Test Automation & Performance
+
+- [ ] **T10.1** Create video fixtures: record finger clips, convert them with ffmpeg to `.y4m` (320×240, 30 fps), and record the reference HR · P:M · Est:2 · Deps:T2.3
+- [ ] **T10.2** Playwright setup with fake-camera Chromium flags · P:M · Est:2 · Deps:T0.2
+- [ ] **T10.3** E2E happy path: a measurement shows a BPM within ±5 of the fixture's reference · P:M · Est:2.5 · Deps:T10.1, T10.2, P7
+- [ ] **T10.4** E2E unhappy paths: permission denied, finger removed, cancel, no torch · P:M · Est:2.5 · Deps:T10.3
+- [ ] **T10.5** Accuracy regression job (`npm run accuracy`): dataset MAE ≤ baseline + 0.5 BPM, otherwise CI fails · P:M · Est:2 · Deps:T5.6
+- [ ] **T10.6** Lighthouse CI with budgets (≥ 90 in every category) · P:S · Est:1.5 · Deps:T0.10
+- [ ] **T10.7** Bundle size budget (< 200 KB gzipped) enforced in CI (`size-limit`) · P:S · Est:1 · Deps:T0.9
+- [ ] **T10.8** Wire all of the above into the CI pipeline as required checks on `main` · P:M · Est:2.5 · Deps:T10.3–T10.7
+
+---
+
+## P11: Validation Study & Tuning
+
+- [ ] **T11.1** Finalise `docs/validation-protocol.md`: participants (≥ 20, Fitzpatrick I–VI), conditions, consent form, data handling · P:M · Est:2 · Deps:T2.1
+- [ ] **T11.2** Get ethics approval if this is an academic project · P:M · Est:2 · Deps:T11.1
+- [ ] **T11.3** Run the study: 3 × 30 s per participant per condition, recording app and reference values (app in debug mode, saving raw CSV) · P:M · Est:8 · Deps:T11.2, P9
+- [ ] **T11.4** `notebooks/03_bland_altman.ipynb`: MAE, RMSE, MAPE, Pearson r, Bland–Altman plot, failure rate, breakdown per device and skin tone · P:M · Est:3 · Deps:T11.3
+- [ ] **T11.5** Tune parameters on a **training split** and evaluate on a held-out **test split** (to avoid overfitting) · P:M · Est:3 · Deps:T11.4
+- [ ] **T11.6** Update `config.ts`, bump `ALGORITHM_VERSION`, refresh the golden fixtures and regression baseline · P:M · Est:1.5 · Deps:T11.5
+- [ ] **T11.7** Write `docs/validation-report.md`: dataset, results, plots, limitations, fairness findings · P:M · Est:2 · Deps:T11.5
+- [ ] **T11.8** Usability test with ≥ 5 first-time users; log issues and fix the top 3 · P:S · Est:0.5+ · Deps:P7
+
+---
+
+## P12: Release v1.0.0
+
+- [ ] **T12.1** Delete or archive the `/spike` code; remove dead code and TODOs · P:M · Est:0.5 · Deps:P11
+- [ ] **T12.2** Final docs pass: README (demo link, screenshots, how to run), CONTRIBUTING, architecture, algorithm, ADRs · P:M · Est:2 · Deps:P11
+- [ ] **T12.3** `CHANGELOG.md` for 1.0.0 (Keep a Changelog format) · P:M · Est:0.5 · Deps:T12.2
+- [ ] **T12.4** Release checklist: DoD for all Must tasks, CI green, Lighthouse ≥ 90, device matrix updated, disclaimer visible · P:M · Est:1 · Deps:T12.1–T12.3
+- [ ] **T12.5** Tag `v1.0.0` and deploy to production · P:M · Est:0.5 · Deps:T12.4
+- [ ] **T12.6** Smoke test production on 2+ real phones · P:M · Est:1 · Deps:T12.5
+- [ ] **T12.7** Retrospective and v1.1 backlog (HRV, respiratory rate, iOS native wrapper, …) · P:S · Est:1.5 · Deps:T12.6
+
+---
+
+## Critical Path
+
+```mermaid
+flowchart LR
+    T0["P0 Tooling"] --> T1["P1 Spike (Go/No-Go)"]
+    T1 --> T2["P2 Data + Python Ref"]
+    T2 --> T3["P3 Core DSP"]
+    T3 --> T5["P5 Pipeline + Worker"]
+    T1 --> T4["P4 Camera + Vision"]
+    T4 --> T5
+    T5 --> T6["P6 State Machine"]
+    T6 --> T7["P7 UI (MVP demo)"]
+    T7 --> T9["P9 Hardening"]
+    T9 --> T11["P11 Validation"]
+    T11 --> T12["P12 Release"]
+```
+
+**Can run in parallel:** P3 ‖ P4 · P8 ‖ P9 · P10 alongside P7–P9.
+
+---
+
+## Definition of Done (applies to every task)
+
+- [ ] Code is in TS strict mode, lint/format clean, no `any` without a justification comment
+- [ ] Tests written or updated; coverage threshold met
+- [ ] Accuracy regression passes (no MAE regression)
+- [ ] Manually verified on a real phone (if it touches camera, torch or UI)
+- [ ] PR reviewed (or self-review checklist) and CI green
+- [ ] Docs, ADRs or changelog updated where relevant
+- [ ] Torch always turns off on every exit path (if camera code was touched)
