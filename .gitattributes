@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# Track binary video fixtures and archived dataset bundles with Git LFS when enabled
+*.y4m filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+datasets/archive/*.tar.gz filter=lfs diff=lfs merge=lfs -text

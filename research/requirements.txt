@@ -1,0 +1,7 @@
+numpy>=2.0.0
+scipy>=1.14.0
+pandas>=2.2.0
+matplotlib>=3.9.0
+jupyter>=1.1.0
+nbconvert>=7.16.0
+ipykernel>=6.29.0
