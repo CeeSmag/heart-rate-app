@@ -37,11 +37,11 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 
 | Phase | Description | Status |
 | --- | --- | --- |
-| P0 | Repo, tooling, CI | ✅ Done (hosting left) |
-| P1 | Camera + flash test on real phones | ⬜ Next |
-| P2 | Record data, Python reference version | ⬜ |
-| P3 | Signal processing library (TypeScript) | ⬜ |
-| P4 | Frame processing, finger detection | ⬜ |
+| P0 | Repo, tooling, CI | 🟨 Repo ready (Netlify dashboard link left) |
+| P1 | Camera + flash test on real phones | 🟨 Spike & ADRs done (physical phone tests left) |
+| P2 | Record data, Python reference version | 🟨 Python DSP, notebooks & synthetic pilot done (real recordings left) |
+| P3 | Signal processing library (TypeScript) | ✅ Done (99% DSP coverage, golden & property tests passing) |
+| P4 | Frame processing, finger detection | ⬜ Next |
 | P5 | Full pipeline in a Web Worker | ⬜ |
 | P6 | Measurement state machine | ⬜ |
 | P7 | User interface | ⬜ |
@@ -102,6 +102,10 @@ research/      Python reference implementation + notebooks
 - [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md): requirements, architecture, testing and validation plan
 - [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md): technical decisions and the algorithm specification
 - [TASKS.md](./TASKS.md): task breakdown and progress
+- [docs/progress-p0-p3.md](./docs/progress-p0-p3.md): detailed record of Phase 0–3 work, verification results, and remaining manual/hardware steps
+- [docs/algorithm.md](./docs/algorithm.md): DSP formulas, parameters, and Gonzalez & Woods references
+- [docs/validation-protocol.md](./docs/validation-protocol.md) & [docs/device-matrix.md](./docs/device-matrix.md): pilot data collection & device testing
+- [docs/deployment.md](./docs/deployment.md) & `docs/adr/001–006`: Netlify deployment guide & Architecture Decision Records
 
 ## References
 

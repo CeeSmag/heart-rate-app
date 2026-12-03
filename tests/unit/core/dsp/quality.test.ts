@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { computeQuality } from '@core/dsp/quality';
+import { dominantFrequency, powerSpectrum } from '@core/dsp/spectrum';
+
+describe('computeQuality (T3.11)', () => {
+  it('assigns high SQI to a clean periodic PPG signal with matching estimators', () => {
+    const fs = 30;
+    const n = 300;
+    const hz = 1.2; // 72 BPM
+    const sig = Float64Array.from(
+      { length: n },
+      (_, i) => 0.015 * Math.sin((2 * Math.PI * hz * i) / fs),
+    );
+    const { f, p } = powerSpectrum(sig, fs, 2048);
+    const dom = dominantFrequency(f, p, 0.7, 3.5);
+
+    const report = computeQuality({
+      f,
+      p,
+      dominantHz: dom.hz,
+      bpmFft: dom.hz * 60,
+      bpmPeaks: 72.2,
+      rawNormalized: sig,
+      meanClipRatio: 0.05,
+    });
+
+    expect(report.spectralRatio).toBeGreaterThan(0.95);
+    expect(report.methodAgreement).toBeGreaterThan(0.95);
+    expect(report.clipPenalty).toBe(0);
+    expect(report.motionPenalty).toBeLessThan(0.3);
+    expect(report.sqi).toBeGreaterThan(0.9);
+  });
+
+  it('penalizes missing peaks, broadband noise, heavy motion, and high clipping', () => {
+    const f = new Float64Array([0.5, 1.0, 1.5, 2.0, 2.5, 3.0]);
+    const p = new Float64Array([1, 1, 1, 1, 1, 1]); // flat spectrum
+    // Large frame-to-frame jumps
+    const jumpy = new Float64Array([0, 0.1, -0.1, 0.1, -0.1, 0.1]);
+
+    const report = computeQuality({
+      f,
+      p,
+      dominantHz: 1.5,
+      bpmFft: 90,
+      bpmPeaks: null,
+      rawNormalized: jumpy,
+      meanClipRatio: 0.85,
+    });
+
+    expect(report.methodAgreement).toBe(0);
+    expect(report.motionPenalty).toBe(1);
+    expect(report.clipPenalty).toBeCloseTo(0.55, 12);
+    expect(report.sqi).toBe(0); // clamped to 0
+  });
+
+  it('handles zero-power spectrum and single-sample normalized array safely', () => {
+    const report = computeQuality({
+      f: new Float64Array([1.0, 2.0]),
+      p: new Float64Array([0, 0]),
+      dominantHz: 0,
+      bpmFft: 0,
+      bpmPeaks: 60,
+      rawNormalized: new Float64Array([0]),
+      meanClipRatio: 0,
+    });
+    expect(report.spectralRatio).toBe(0);
+    expect(report.motionPenalty).toBe(1);
+    expect(report.sqi).toBe(0);
+  });
+});

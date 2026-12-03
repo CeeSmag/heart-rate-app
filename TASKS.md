@@ -11,10 +11,10 @@
 
 | Phase | Name | Tasks | Est. (h) | Status |
 |---|---|---|---|---|
-| P0 | Repo & Tooling | 10 | 9 | 🟨 In progress (T0.10 Netlify left) |
-| P1 | Technical Spike | 8 | 11 | ⬜ Not started |
-| P2 | Data & Python Reference | 9 | 18 | ⬜ Not started |
-| P3 | Core DSP (TypeScript) | 14 | 29 | ⬜ Not started |
+| P0 | Repo & Tooling | 10 | 9 | 🟨 Repo ready (T0.10 Netlify dashboard link left) |
+| P1 | Technical Spike | 8 | 11 | 🟨 Code & ADRs done (T1.7 physical phone test left) |
+| P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings left) |
+| P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
 | P4 | Vision & Frame Sources | 12 | 21 | ⬜ Not started |
 | P5 | Pipeline & Worker | 8 | 17 | ⬜ Not started |
 | P6 | State Machine & Controller | 6 | 12 | ⬜ Not started |
@@ -47,6 +47,7 @@
 - [x] **T0.9** Add a GitHub Actions `ci.yml` (install → lint → typecheck → test → build) · P:M · Est:1.5 · Deps:T0.4, T0.6
 - [ ] **T0.10** Connect Netlify (or Vercel): preview deploy per PR, production deploy from `main` · P:M · Est:2 · Deps:T0.9
   - *Done when:* a PR comment shows a preview URL that works on a phone.
+  - *Progress:* Repo-side `netlify.toml` (production/preview/branch contexts + `/spike` routing) and `docs/deployment.md` are ready; only connecting `CeeSmag/heart-rate-app` in the Netlify dashboard remains.
 
 ---
 
@@ -54,55 +55,57 @@
 
 > Throw-away code under `/spike` (it is deleted or archived after P1). Speed matters more than code quality here.
 
-- [ ] **T1.1** Spike page: open the rear camera with `getUserMedia` and show the video · P:M · Est:1 · Deps:T0.8
-- [ ] **T1.2** Torch toggle via `applyConstraints({advanced:[{torch}]})`; show `getCapabilities()` JSON on screen · P:M · Est:1.5 · Deps:T1.1
-- [ ] **T1.3** On multi-lens phones, enumerate back cameras and find the one with torch capability · P:M · Est:2 · Deps:T1.2
-- [ ] **T1.4** Frame loop with `requestVideoFrameCallback`; compute mean R/G/B over the centre ROI; show live FPS · P:M · Est:1.5 · Deps:T1.1
-- [ ] **T1.5** Live mean-R line plot (simple canvas) · P:M · Est:1 · Deps:T1.4
-- [ ] **T1.6** "Record 30 s" button that downloads a CSV (`t,r,g,b,rStd,clipRatio`) · P:M · Est:1 · Deps:T1.4
+- [x] **T1.1** Spike page: open the rear camera with `getUserMedia` and show the video · P:M · Est:1 · Deps:T0.8
+- [x] **T1.2** Torch toggle via `applyConstraints({advanced:[{torch}]})`; show `getCapabilities()` JSON on screen · P:M · Est:1.5 · Deps:T1.1
+- [x] **T1.3** On multi-lens phones, enumerate back cameras and find the one with torch capability · P:M · Est:2 · Deps:T1.2
+- [x] **T1.4** Frame loop with `requestVideoFrameCallback`; compute mean R/G/B over the centre ROI; show live FPS · P:M · Est:1.5 · Deps:T1.1
+- [x] **T1.5** Live mean-R line plot (simple canvas) · P:M · Est:1 · Deps:T1.4
+- [x] **T1.6** "Record 30 s" button that downloads a CSV (`t,r,g,b,rStd,clipRatio`) · P:M · Est:1 · Deps:T1.4
 - [ ] **T1.7** Test on at least 3 phones (≥ 2 Android, 1 iPhone if available); fill in `docs/device-matrix.md` (torch, FPS, signal visible?) · P:M · Est:2 · Deps:T1.2–T1.6
-- [ ] **T1.8** Write **ADR-005: Go/No-Go & supported platforms** (and ADR-001…004 and ADR-006 "Textbook basis & frequency-domain filtering" from the engineering plan) · P:M · Est:1 · Deps:T1.7
-  - *Done when:* the decision is recorded, and the iOS strategy is decided (fallback or native wrapper later).
+  - *Progress:* `docs/device-matrix.md` template and test checklist created; awaiting physical phone runs.
+- [x] **T1.8** Write **ADR-005: Go/No-Go & supported platforms** (and ADR-001…004 and ADR-006 "Textbook basis & frequency-domain filtering" from the engineering plan) · P:M · Est:1 · Deps:T1.7
+  - *Done when:* the decision is recorded, and the iOS strategy is decided (fallback or native wrapper later). *(ADR-005 recorded as Provisional until T1.7 phone runs confirm.)*
 
 ---
 
 ## P2: Data Collection & Python Reference
 
-- [ ] **T2.1** Write `docs/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
-- [ ] **T2.2** Set up the Python environment: `research/requirements.txt`, venv, Jupyter · P:M · Est:0.5 · Deps:T0.7
+- [x] **T2.1** Write `docs/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
+- [x] **T2.2** Set up the Python environment: `research/requirements.txt`, venv, Jupyter · P:M · Est:0.5 · Deps:T0.7
 - [ ] **T2.3** Record ≥ 20 sessions of 30 s with the spike recorder while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T1.6, T2.1
   - *Include:* rest and post-exercise; at least 2 devices; deliberately bad sessions (motion, pressure) labelled as such.
-- [ ] **T2.4** `notebooks/01_explore.ipynb`: plot raw signals, FPS jitter and spectra; note any artefacts · P:M · Est:2 · Deps:T2.3
-- [ ] **T2.5** `reference_dsp.py`: resample → normalise → detrend → frequency-domain Butterworth (NumPy FFT → H(f) → IFFT, G&W Ch. 4) → FFT + peaks → SQI → final BPM (spec in Implementation Plan §5) · P:M · Est:4 · Deps:T2.2
-- [ ] **T2.6** `notebooks/02_tune.ipynb`: grid search over window length, band edges, detrend window and SQI threshold; report MAE · P:M · Est:3 · Deps:T2.4, T2.5
-  - *Done when:* MAE ≤ 5 BPM on clean sessions.
-- [ ] **T2.7** Copy the tuned parameters into `src/core/config.ts`; record the rationale in `docs/algorithm.md`, with the G&W chapter and formula for each step · P:M · Est:1 · Deps:T2.6
-- [ ] **T2.8** `export_golden.py`: export input/intermediate/output vectors as JSON to `tests/fixtures/golden/` · P:M · Est:1.5 · Deps:T2.5
-- [ ] **T2.9** Track datasets with Git LFS (or external storage plus a download script); add `datasets/README.md` with consent/anonymisation notes · P:S · Est:0.5 · Deps:T2.3
+  - *Progress:* 24 deterministic synthetic pilot sessions (`datasets/synthetic/*.csv`, 18 clean + 6 bad) and `datasets/index.csv` generated via `research/generate_synthetic_dataset.py` so P2 notebooks & golden tests run end-to-end; real human + pulse oximeter recordings in `datasets/raw/` remain to be collected on physical hardware.
+- [x] **T2.4** `notebooks/01_explore.ipynb`: plot raw signals, FPS jitter and spectra; note any artefacts · P:M · Est:2 · Deps:T2.3
+- [x] **T2.5** `reference_dsp.py`: resample → normalise → detrend → frequency-domain Butterworth (NumPy FFT → H(f) → IFFT, G&W Ch. 4) → FFT + peaks → SQI → final BPM (spec in Implementation Plan §5) · P:M · Est:4 · Deps:T2.2
+- [x] **T2.6** `notebooks/02_tune.ipynb`: grid search over window length, band edges, detrend window and SQI threshold; report MAE · P:M · Est:3 · Deps:T2.4, T2.5
+  - *Done when:* MAE ≤ 5 BPM on clean sessions. *(Pilot result: clean MAE = 0.28 BPM, RMSE = 0.53 BPM, 18/18 clean valid, 6/6 bad rejected.)*
+- [x] **T2.7** Copy the tuned parameters into `src/core/config.ts`; record the rationale in `docs/algorithm.md`, with the G&W chapter and formula for each step · P:M · Est:1 · Deps:T2.6
+- [x] **T2.8** `export_golden.py`: export input/intermediate/output vectors as JSON to `tests/fixtures/golden/` · P:M · Est:1.5 · Deps:T2.5
+- [x] **T2.9** Track datasets with Git LFS (or external storage plus a download script); add `datasets/README.md` with consent/anonymisation notes · P:S · Est:0.5 · Deps:T2.3
 
 ---
 
 ## P3: Core DSP Library (TypeScript, pure)
 
-> Every task includes its unit tests. Coverage target: ≥ 90% for `src/core/dsp`.
+> Every task includes its unit tests. Coverage target: ≥ 90% for `src/core/dsp`. *(Achieved: 99.01% statements, 99.25% lines, 100% functions.)*
 
-- [ ] **T3.1** `types.ts` and `config.ts` exactly as specified in Implementation Plan §4 and §6 · P:M · Est:1 · Deps:T0.7
-- [ ] **T3.2** `ringBuffer.ts`: fixed-capacity typed-array circular buffer (`push`, `toArray(lastN)`, `clear`) · P:M · Est:1.5 · Deps:T3.1
-- [ ] **T3.3** `syntheticPpg.ts`: test signal generator (HR, drift, respiration, noise, motion spikes, clipping, timestamp jitter, dropped frames) · P:M · Est:3 · Deps:T3.1
-- [ ] **T3.4** `resample.ts`: linear interpolation onto a uniform grid, plus FPS and max-gap measurement · P:M · Est:2 · Deps:T3.1
+- [x] **T3.1** `types.ts` and `config.ts` exactly as specified in Implementation Plan §4 and §6 · P:M · Est:1 · Deps:T0.7
+- [x] **T3.2** `ringBuffer.ts`: fixed-capacity typed-array circular buffer (`push`, `toArray(lastN)`, `clear`) · P:M · Est:1.5 · Deps:T3.1
+- [x] **T3.3** `syntheticPpg.ts`: test signal generator (HR, drift, respiration, noise, motion spikes, clipping, timestamp jitter, dropped frames) · P:M · Est:3 · Deps:T3.1
+- [x] **T3.4** `resample.ts`: linear interpolation onto a uniform grid, plus FPS and max-gap measurement · P:M · Est:2 · Deps:T3.1
   - *Done when:* jittered timestamps (±5 ms) reconstruct a sine with RMSE < 1%.
-- [ ] **T3.5** `normalize.ts` and `detrend.ts` (centered moving-average subtraction) · P:M · Est:1.5 · Deps:T3.1
-- [ ] **T3.6** `butterworth.ts`: frequency-domain Butterworth transfer functions `H_LP`, `H_HP` and band-pass `H_BP = H_HP · H_LP` (G&W Ch. 4) · P:M · Est:1.5 · Deps:T3.1
-- [ ] **T3.7** `freqFilter.ts`: apply a filter in the frequency domain: reflection padding, zero-padding to `nfft`, FFT, multiply by H, inverse FFT, crop · P:M · Est:2.5 · Deps:T3.6, T3.8
+- [x] **T3.5** `normalize.ts` and `detrend.ts` (centered moving-average subtraction) · P:M · Est:1.5 · Deps:T3.1
+- [x] **T3.6** `butterworth.ts`: frequency-domain Butterworth transfer functions `H_LP`, `H_HP` and band-pass `H_BP = H_HP · H_LP` (G&W Ch. 4) · P:M · Est:1.5 · Deps:T3.1
+- [x] **T3.7** `freqFilter.ts`: apply a filter in the frequency domain: reflection padding, zero-padding to `nfft`, FFT, multiply by H, inverse FFT, crop · P:M · Est:2.5 · Deps:T3.6, T3.8
   - *Done when:* `|H| = 0.5` at the cut-offs and ≈ 1 in the passband; a sine inside the band comes out with zero phase shift; no wraparound artefacts at the window edges.
-- [ ] **T3.8** `fft.ts`: iterative radix-2 FFT with zero-padding, plus the inverse FFT · P:M · Est:3.5 · Deps:T3.1
+- [x] **T3.8** `fft.ts`: iterative radix-2 FFT with zero-padding, plus the inverse FFT · P:M · Est:3.5 · Deps:T3.1
   - *Done when:* it matches NumPy golden vectors within 1e-9 relative error, and FFT → IFFT returns the input.
-- [ ] **T3.9** `spectrum.ts`: Hann window, power spectrum, `dominantFrequency` with parabolic interpolation and the harmonic check · P:M · Est:2.5 · Deps:T3.8
-- [ ] **T3.10** `peaks.ts`: `findPeaks` (min distance and prominence) and `hrFromPeaks` (median IBI) · P:M · Est:3 · Deps:T3.1
-- [ ] **T3.11** `quality.ts`: SQI terms (spectral ratio, agreement, motion, clip penalty) and their combination · P:M · Est:2.5 · Deps:T3.9, T3.10
-- [ ] **T3.12** `stats.ts`: median, IQR, mean, std helpers · P:M · Est:1 · Deps:T3.1
-- [ ] **T3.13** Golden tests: run each TS stage against `tests/fixtures/golden/*.json` · P:M · Est:2 · Deps:T2.8, T3.4–T3.11
-- [ ] **T3.14** Property-based tests with `fast-check`: for any HR ∈ [45,180] and SNR ≥ 10 dB, the error is ≤ 3 BPM · P:S · Est:1.5 · Deps:T3.3, T3.11
+- [x] **T3.9** `spectrum.ts`: Hann window, power spectrum, `dominantFrequency` with parabolic interpolation and the harmonic check · P:M · Est:2.5 · Deps:T3.8
+- [x] **T3.10** `peaks.ts`: `findPeaks` (min distance and prominence) and `hrFromPeaks` (median IBI) · P:M · Est:3 · Deps:T3.1
+- [x] **T3.11** `quality.ts`: SQI terms (spectral ratio, agreement, motion, clip penalty) and their combination · P:M · Est:2.5 · Deps:T3.9, T3.10
+- [x] **T3.12** `stats.ts`: median, IQR, mean, std helpers · P:M · Est:1 · Deps:T3.1
+- [x] **T3.13** Golden tests: run each TS stage against `tests/fixtures/golden/*.json` · P:M · Est:2 · Deps:T2.8, T3.4–T3.11
+- [x] **T3.14** Property-based tests with `fast-check`: for any HR ∈ [45,180] and SNR ≥ 10 dB, the error is ≤ 3 BPM · P:S · Est:1.5 · Deps:T3.3, T3.11
 
 ---
 
