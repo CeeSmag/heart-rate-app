@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#111318" />
+    <title>Heart Rate — P1 Technical Spike</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #111318;
+        --surface: #1a1e26;
+        --border: #2c3340;
+        --fg: #e8e9ec;
+        --muted: #9aa0aa;
+        --accent: #ef4444;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        line-height: 1.45;
+      }
+      main {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 1rem;
+        display: grid;
+        gap: 0.9rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0;
+      }
+      h2 {
+        font-size: 0.95rem;
+        margin: 0 0 0.4rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.85rem;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      button,
+      select {
+        min-height: 44px;
+        padding: 0.55rem 0.9rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #242a36;
+        color: var(--fg);
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      video {
+        width: 100%;
+        max-height: 220px;
+        background: #000;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+      canvas#plot {
+        width: 100%;
+        height: 150px;
+        display: block;
+        background: #0b0d11;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat {
+        background: #12151c;
+        border-radius: 6px;
+        padding: 0.45rem 0.6rem;
+      }
+      .stat .label {
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+      .stat .value {
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+      pre {
+        margin: 0;
+        padding: 0.65rem;
+        background: #0b0d11;
+        border-radius: 6px;
+        overflow-x: auto;
+        font-size: 0.75rem;
+        max-height: 200px;
+      }
+      .status {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      .status.ok {
+        color: var(--ok);
+      }
+      .status.warn {
+        color: var(--warn);
+      }
+      .status.err {
+        color: var(--accent);
+      }
+      a {
+        color: #93c5fd;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="row" style="justify-content: space-between">
+        <h1>P1 Technical Spike (Camera + Torch + PPG)</h1>
+        <a href="/">← App</a>
+      </div>
+
+      <section class="card">
+        <div class="row">
+          <button id="btn-start" class="primary">Start Rear Camera</button>
+          <button id="btn-stop" disabled>Stop</button>
+          <button id="btn-torch" disabled>Torch: Off</button>
+          <button id="btn-find-torch" disabled>Auto-Select Torch Lens</button>
+        </div>
+        <div class="row" style="margin-top: 0.6rem">
+          <label for="camera-select" class="status">Lens:</label>
+          <select id="camera-select" disabled>
+            <option value="">(start camera first)</option>
+          </select>
+        </div>
+        <p id="status-msg" class="status" style="margin: 0.6rem 0 0">
+          Idle. Place fingertip gently over rear camera and flash after starting.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Video Preview (320×240 target)</h2>
+        <video id="preview" autoplay playsinline muted></video>
+      </section>
+
+      <section class="card">
+        <h2>Live Centre-ROI Metrics (64×64)</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="label">FPS</div>
+            <div class="value" id="stat-fps">--</div>
+          </div>
+          <div class="stat">
+            <div class="label">Mean R</div>
+            <div class="value" id="stat-r">--</div>
+          </div>
+          <div class="stat">
+            <div class="label">Mean G / B</div>
+            <div class="value" id="stat-gb">--</div>
+          </div>
+          <div class="stat">
+            <div class="label">R Std</div>
+            <div class="value" id="stat-std">--</div>
+          </div>
+          <div class="stat">
+            <div class="label">Clip Ratio</div>
+            <div class="value" id="stat-clip">--</div>
+          </div>
+          <div class="stat">
+            <div class="label">Timing Loop</div>
+            <div class="value" id="stat-loop">--</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 0.4rem">
+          <h2 style="margin: 0">Live Mean-R Waveform (~10 s)</h2>
+          <button id="btn-record" disabled>Record 30 s CSV</button>
+        </div>
+        <canvas id="plot" width="600" height="150"></canvas>
+        <p id="record-status" class="status" style="margin: 0.5rem 0 0">Not recording.</p>
+      </section>
+
+      <section class="card">
+        <h2>Track Capabilities &amp; Settings</h2>
+        <pre id="caps-json">{}</pre>
+      </section>
+    </main>
+
+    <script type="module" src="/spike/main.ts"></script>
+  </body>
+</html>

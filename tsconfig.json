@@ -31,5 +31,5 @@
       "@tests/*": ["./tests/*"]
     }
   },
-  "include": ["src", "tests", "vite.config.ts", "eslint.config.js", "commitlint.config.js"]
+  "include": ["src", "spike", "tests", "vite.config.ts", "eslint.config.js", "commitlint.config.js"]
 }

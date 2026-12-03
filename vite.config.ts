@@ -23,6 +23,14 @@ export default defineConfig(({ mode }) => ({
     host: true,
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: r('./index.html'),
+        spike: r('./spike/index.html'),
+      },
+    },
+  },
   test: {
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     exclude: ['tests/e2e/**', 'node_modules/**'],
