@@ -5,4 +5,29 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# security headers are added properly in T9.2
+[context.production]
+  command = "npm run build"
+
+[context.deploy-preview]
+  command = "npm run build"
+
+[context.branch-deploy]
+  command = "npm run build"
+
+# Serve the P1 spike page directly while /spike is active, fallback SPA routes to /index.html
+[[redirects]]
+  from = "/spike"
+  to = "/spike/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/spike/*"
+  to = "/spike/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Security headers (CSP, Permissions-Policy, HSTS, etc.) are configured in full in T9.2
