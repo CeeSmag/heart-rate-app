@@ -94,6 +94,11 @@ function estimateSessionMedian(
   return { bpm: median(accepted), acceptedCount: accepted.length };
 }
 
+// The spec allows up to 3 BPM error. An estimate exactly 3 BPM off can come out as
+// 3.0000000000000284 after floating-point subtraction (seen on Node 22 in CI), so allow a
+// tolerance far below anything clinically meaningful.
+const MAX_BPM_ERROR = 3.0 + 1e-9;
+
 describe('Property-based DSP tests with fast-check (T3.14)', () => {
   it('estimates any HR in [45, 180] BPM at SNR >= 10 dB within <= 3 BPM error (FFT estimator)', () => {
     fc.assert(
@@ -113,7 +118,7 @@ describe('Property-based DSP tests with fast-check (T3.14)', () => {
             seed,
           });
           const { bpmFft, sqi } = estimateWindow(syn.t, syn.r, syn.clipRatio);
-          expect(Math.abs(bpmFft - hrBpm)).toBeLessThanOrEqual(3.0);
+          expect(Math.abs(bpmFft - hrBpm)).toBeLessThanOrEqual(MAX_BPM_ERROR);
           expect(sqi).toBeGreaterThanOrEqual(0.5);
         },
       ),
@@ -140,7 +145,7 @@ describe('Property-based DSP tests with fast-check (T3.14)', () => {
           });
           const { bpm, acceptedCount } = estimateSessionMedian(syn.t, syn.r, syn.clipRatio);
           expect(acceptedCount).toBeGreaterThanOrEqual(5);
-          expect(Math.abs(bpm - hrBpm)).toBeLessThanOrEqual(3.0);
+          expect(Math.abs(bpm - hrBpm)).toBeLessThanOrEqual(MAX_BPM_ERROR);
         },
       ),
       { numRuns: 40 },
