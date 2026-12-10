@@ -56,7 +56,7 @@
 | E2E | Playwright (Chromium, fake camera from `.y4m`) | Can feed a recorded finger video |
 | Lint / format | ESLint (typescript-eslint) + Prettier, Husky + lint-staged | Consistent code |
 | Reference algorithm | Python 3.11, NumPy, SciPy, Jupyter in `/research` | Ground truth for golden tests |
-| CI/CD | GitHub Actions → Netlify (preview per PR, prod on `main`) | Free HTTPS; preview URLs for phone testing |
+| CI/CD | GitHub Actions + Vercel Git integration (preview per PR, prod on `main`) | Free HTTPS; preview URLs for phone testing |
 | Primary target | Chrome for Android ≥ 120 | Torch supported |
 | Secondary target | iOS Safari (best-effort, no-torch fallback) | Limited torch API support |
 
@@ -516,7 +516,7 @@ flowchart LR
 
 | Phase | Objective | Key outputs | Exit criteria |
 |---|---|---|---|
-| **P0 Repo & tooling** | Working skeleton with quality gates | Vite + TS + Preact, ESLint/Prettier, Vitest, Husky, CI, Netlify previews | `npm run ci` green; preview URL opens on a phone over HTTPS |
+| **P0 Repo & tooling** | Working skeleton with quality gates | Vite + TS + Preact, ESLint/Prettier, Vitest, Husky, CI, Vercel previews | `npm run ci` green; preview URL opens on a phone over HTTPS |
 | **P1 Spike** | Prove camera + torch + signal on real phones | `/spike` page: torch toggle, live mean-R plot, FPS readout, CSV download | Device matrix filled for ≥ 3 phones; **go/no-go** recorded in ADR-005 |
 | **P2 Data & reference** | Real data and a reference algorithm | ≥ 20 recorded CSVs with reference HR; `reference_dsp.py`; tuning notebook | Python MAE ≤ 5 BPM on the recorded set; parameters copied into `config.ts` |
 | **P3 Core DSP** | Pure TS DSP library | `resample`, `detrend`, `fft` (+ inverse), `butterworth` (frequency domain), `freqFilter`, `spectrum`, `peaks`, `quality`, `syntheticPpg` | ≥ 90% coverage; golden tests match Python within tolerance |
@@ -566,7 +566,7 @@ flowchart LR
 }
 ```
 
-**GitHub Actions jobs:** `quality` (lint, typecheck, unit + coverage) → `accuracy` → `build` → `e2e` → `lighthouse` → `deploy` (Netlify preview for PRs, production for `main`).
+**GitHub Actions jobs:** `quality` (lint, typecheck, unit + coverage) → `accuracy` → `build` → `e2e` → `lighthouse` → `deploy` (Vercel preview for PRs, production for `main`).
 
 **Python (`/research`):** `requirements.txt` (`numpy`, `scipy`, `pandas`, `matplotlib`, `jupyter`), `reference_dsp.py`, `export_golden.py`, `notebooks/01_explore.ipynb`, `notebooks/02_tune.ipynb`, `notebooks/03_bland_altman.ipynb`.
 

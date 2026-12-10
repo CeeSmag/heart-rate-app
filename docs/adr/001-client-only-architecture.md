@@ -9,7 +9,7 @@ The application processes live fingertip video from a smartphone camera to estim
 
 ## Decision
 
-Build the application as a **100% client-side Single Page Application (SPA) / Progressive Web App (PWA)** hosted on static HTTPS storage (Netlify). All video frame reduction, signal processing (DSP), and measurement history storage (`IndexedDB`) execute exclusively on the user's device. Zero video frames, signals, or biometric results are transmitted over the network.
+Build the application as a **100% client-side Single Page Application (SPA) / Progressive Web App (PWA)** hosted on static HTTPS storage (Vercel). All video frame reduction, signal processing (DSP), and measurement history storage (`IndexedDB`) execute exclusively on the user's device. Zero video frames, signals, or biometric results are transmitted over the network.
 
 ## Consequences
 

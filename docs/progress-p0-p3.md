@@ -9,10 +9,10 @@
 
 ### Phase 0 — Repo & Tooling
 - **T0.1–T0.9:** Already completed in initial commit (`56b2022`). Verified `npm ci`, ESLint (including layer import boundaries), Prettier, TypeScript strict mode, Vitest coverage, and Vite build all pass.
-- **T0.10 (Netlify hosting — repo side complete):**
-  - Expanded [`netlify.toml`](../netlify.toml) with `production`, `deploy-preview`, and `branch-deploy` contexts plus `/spike` and SPA redirect rules.
-  - Added [`docs/deployment.md`](./deployment.md) with step-by-step instructions to link `CeeSmag/heart-rate-app` in the Netlify dashboard for automatic PR preview URLs and `main` production deploys.
-  - *Remaining manual step:* Link the GitHub repo inside Netlify's web dashboard (requires Netlify account OAuth).
+- **T0.10 (Vercel hosting — repo side complete):**
+  - Added [`vercel.json`](../vercel.json) (Vite preset, `npm run build` → `dist`) with `/spike` and SPA rewrite rules (migrated from Netlify on 2026-12-10).
+  - Added [`docs/deployment.md`](./deployment.md) with step-by-step instructions to link `CeeSmag/heart-rate-app` to a Vercel project for automatic PR preview URLs and `main` production deploys.
+  - *Remaining manual step:* Link the GitHub repo to a Vercel project (requires Vercel account sign-in).
 
 ---
 
@@ -101,6 +101,6 @@ Ran `npm run ci` (`eslint` → `prettier --check` → `tsc --noEmit` → `vitest
 
 ## Remaining Manual / Hardware Actions (Outside Automated Environment)
 
-1. **T0.10:** Connect `CeeSmag/heart-rate-app` to Netlify in the Netlify web dashboard following [`docs/deployment.md`](./deployment.md).
+1. **T0.10:** Connect `CeeSmag/heart-rate-app` to a Vercel project following [`docs/deployment.md`](./deployment.md).
 2. **T1.7:** Open `/spike/` on ≥ 2 real Android phones (and 1 iPhone if available) over HTTPS and fill in [`docs/device-matrix.md`](./device-matrix.md), then update ADR-005 from *Provisional* to *Accepted*.
 3. **T2.3:** Record ≥ 20 real 30 s sessions with `/spike/` + a simultaneous fingertip pulse oximeter into `datasets/raw/` and re-run `01_explore.ipynb`, `02_tune.ipynb`, and `export_golden.py` to incorporate real hardware traces.

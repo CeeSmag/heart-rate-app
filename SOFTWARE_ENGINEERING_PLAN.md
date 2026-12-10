@@ -611,7 +611,7 @@ flowchart LR
 ```
 
 - **Quality gates:** lint clean, 0 type errors, coverage ≥ threshold, accuracy MAE ≤ threshold, Lighthouse ≥ 90.
-- **Preview deployments** for every PR (Netlify/Vercel) so you can test on a real phone over HTTPS straight away.
+- **Preview deployments** for every PR (Vercel) so you can test on a real phone over HTTPS straight away.
 - **Automated dependency updates** (Dependabot / Renovate).
 - **Release automation:** tag → changelog → production deploy.
 

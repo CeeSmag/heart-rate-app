@@ -11,7 +11,7 @@
 
 | Phase | Name | Tasks | Est. (h) | Status |
 |---|---|---|---|---|
-| P0 | Repo & Tooling | 10 | 9 | 🟨 Repo ready (T0.10 Netlify dashboard link left) |
+| P0 | Repo & Tooling | 10 | 9 | 🟨 Repo ready (T0.10 Vercel project link left) |
 | P1 | Technical Spike | 8 | 11 | 🟨 Code & ADRs done (T1.7 physical phone test left) |
 | P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings left) |
 | P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
@@ -45,9 +45,9 @@
 - [x] **T0.8** Add local HTTPS for phone testing (`@vitejs/plugin-basic-ssl`, `vite --host`) · P:M · Est:0.5 · Deps:T0.2
   - *Done when:* the dev server opens on a phone on the same Wi-Fi via `https://<lan-ip>:5173`.
 - [x] **T0.9** Add a GitHub Actions `ci.yml` (install → lint → typecheck → test → build) · P:M · Est:1.5 · Deps:T0.4, T0.6
-- [ ] **T0.10** Connect Netlify (or Vercel): preview deploy per PR, production deploy from `main` · P:M · Est:2 · Deps:T0.9
+- [ ] **T0.10** Connect Vercel: preview deploy per PR, production deploy from `main` · P:M · Est:2 · Deps:T0.9
   - *Done when:* a PR comment shows a preview URL that works on a phone.
-  - *Progress:* Repo-side `netlify.toml` (production/preview/branch contexts + `/spike` routing) and `docs/deployment.md` are ready; only connecting `CeeSmag/heart-rate-app` in the Netlify dashboard remains.
+  - *Progress:* Repo-side `vercel.json` (Vite build + `/spike` and SPA rewrites) and `docs/deployment.md` are ready; only linking `CeeSmag/heart-rate-app` to a Vercel project remains.
 
 ---
 
@@ -187,7 +187,7 @@
 
 - [ ] **T9.1** `vite-plugin-pwa`: manifest, icons (192/512/maskable), offline precache · P:S · Est:2 · Deps:T7.3
   - *Done when:* the app installs to the home screen and loads offline.
-- [ ] **T9.2** Security headers in `netlify.toml`: CSP (no inline, `self` only), `Permissions-Policy: camera=(self)`, HSTS, `Referrer-Policy`, `X-Content-Type-Options` · P:M · Est:1.5 · Deps:T0.10
+- [ ] **T9.2** Security headers in `vercel.json`: CSP (no inline, `self` only), `Permissions-Policy: camera=(self)`, HSTS, `Referrer-Policy`, `X-Content-Type-Options` · P:M · Est:1.5 · Deps:T0.10
 - [ ] **T9.3** Enable Dependabot/Renovate and run `npm audit` in CI · P:M · Est:0.5 · Deps:T0.9
 - [ ] **T9.4** i18n helper and `en.json` / `tr.json`; extract all strings · P:S · Est:2.5 · Deps:P7
 - [ ] **T9.5** `AboutPage`: how it works, privacy statement, version and algorithm version, medical disclaimer · P:M · Est:1.5 · Deps:T7.3

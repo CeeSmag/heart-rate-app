@@ -1,31 +1,42 @@
-# Deployment Setup (Netlify — T0.10)
+# Deployment Setup (Vercel — T0.10)
 
-This repository is pre-configured for static HTTPS hosting on **Netlify** via [`netlify.toml`](../netlify.toml).
+This repository is pre-configured for static HTTPS hosting on **Vercel** via [`vercel.json`](../vercel.json).
 
 ## What is Configured in the Repository
 
+- **Framework preset:** Vite
+- **Install command:** `npm ci`
 - **Build command:** `npm run build` (`tsc --noEmit && vite build`)
-- **Publish directory:** `dist`
-- **Node version:** `22`
-- **Deploy contexts:** `production` (from `main`), `deploy-preview` (per Pull Request), and `branch-deploy`
-- **Routing:** `/spike` serves the P1 technical spike page directly; all other routes fall back to `/index.html`
+- **Output directory:** `dist`
+- **Deployments:** production from `main`, a preview deployment for every Pull Request and every other branch (Vercel's default Git behaviour)
+- **Routing:** `/spike` serves the P1 technical spike page directly; all other routes fall back to `/index.html`. Real files in `dist` are always served first.
 
-## Connecting the Repository to Netlify (One-Time Dashboard Step)
+## Connecting the Repository to Vercel (One-Time Step)
 
-Because connecting a GitHub repository to Netlify requires authenticating with your Netlify account:
+### Option A: Dashboard
 
-1. Sign in to [Netlify](https://app.netlify.com/) and click **Add new site → Import an existing project**.
-2. Choose **GitHub** and select `CeeSmag/heart-rate-app`.
-3. Netlify will auto-detect `netlify.toml` (`npm run build` → `dist`).
-4. Under **Site configuration → Build & deploy → Continuous deployment**:
-   - **Production branch:** `main`
-   - **Deploy Previews:** Automatically build deploy previews for all pull requests
-5. Under **Deploy notifications**, enable **GitHub pull request comments** so every PR receives a clickable HTTPS preview URL for immediate phone testing.
-6. Verify by opening a test PR and opening the generated `https://deploy-preview-<N>--<site>.netlify.app/spike/` URL on a phone.
+1. Sign in to [Vercel](https://vercel.com/) and click **Add New… → Project**.
+2. Import the GitHub repository `CeeSmag/heart-rate-app`.
+3. Vercel reads `vercel.json` (`npm run build` → `dist`); keep the defaults and click **Deploy**.
+4. Under **Settings → Git**, confirm the **Production Branch** is `main`. Preview deployments for PRs are on by default, and the Vercel GitHub app comments on each PR with its preview URL.
+5. Verify by opening a test PR and opening `<preview-url>/spike/` on a phone.
+
+### Option B: CLI
+
+```bash
+npm install --global vercel@latest
+vercel login
+vercel link          # create or pick the Vercel project for this folder
+vercel git connect   # connect the GitHub repo for automatic PR previews
+vercel               # preview deployment
+vercel --prod        # production deployment
+```
+
+`vercel link` writes a local `.vercel/` folder, which is git-ignored.
 
 ## Local Phone Testing Alternative (HTTPS over LAN)
 
-While developing locally before connecting Netlify:
+While developing locally before connecting Vercel:
 
 ```bash
 npm run dev
