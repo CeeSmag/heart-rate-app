@@ -4,7 +4,7 @@ This matrix records real-phone test results from the P1 technical spike (`/spike
 
 ## How to Test a Device
 
-1. Open `https://<lan-ip>:5173/spike/` (or a Netlify preview URL) on the phone over HTTPS.
+1. Open `https://<lan-ip>:5173/spike/` (or a Vercel preview URL) on the phone over HTTPS.
 2. Tap **Start Rear Camera** and grant camera permission.
 3. Check the **Track Capabilities & Settings** JSON for `"torch": true`.
    - If the default rear lens does not support torch on a multi-lens phone, tap **Auto-Select Torch Lens** and note which lens label succeeded.

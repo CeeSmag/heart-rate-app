@@ -27,4 +27,4 @@ datasets/raw/
 *.mp4
 *.y4m
 
-.netlify/
+.vercel/
