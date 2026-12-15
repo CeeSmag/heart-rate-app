@@ -9,6 +9,21 @@ import { setTorch } from '../torch.service';
 /** Longest wait for the torch to confirm it is off before the camera is released anyway. */
 const TORCH_OFF_TIMEOUT_MS = 300;
 
+interface PresentedFrame {
+  now: number;
+  meta: VideoFrameCallbackMetadata;
+}
+
+/**
+ * Ways to time a frame in ms, best first. WebKit (every iPhone browser) leaves `mediaTime` at 0
+ * for camera streams, so the first clock that advances between two frames is used.
+ */
+const FRAME_CLOCKS: readonly ((f: PresentedFrame) => number)[] = [
+  ({ meta }) => meta.mediaTime * 1000,
+  ({ meta }) => meta.captureTime ?? NaN,
+  ({ now }) => now,
+];
+
 function createVideo(): HTMLVideoElement {
   return document.createElement('video');
 }
@@ -105,30 +120,45 @@ export class CameraFrameSource implements FrameSource {
   private readFrames(ctx: CanvasRenderingContext2D, onSample: (s: FrameSample) => void): void {
     const { video } = this;
     const { size } = defaultConfig.roi;
-    let lastFrame = -1;
 
-    /** `frame` identifies the video frame, so the same one is never sampled twice. */
-    const sample = (frame: number, t: number) => {
-      if (frame === lastFrame || video.videoWidth === 0) return;
-      lastFrame = frame;
+    const sample = (t: number) => {
+      if (video.videoWidth === 0) return;
       const roi = centerRoi(video.videoWidth, video.videoHeight);
       ctx.drawImage(video, roi.x, roi.y, roi.w, roi.h, 0, 0, size, size);
       onSample({ t, ...reduceRoi(ctx.getImageData(0, 0, size, size).data, size, size) });
+    };
+
+    // The first frame only serves to pick the clock. Frames whose time did not advance are repeats.
+    let previous: PresentedFrame | undefined;
+    let clock: (typeof FRAME_CLOCKS)[number] | undefined;
+    const onVideoFrame = (frame: PresentedFrame) => {
+      const last = previous;
+      if (last) clock ??= FRAME_CLOCKS.find((time) => time(frame) > time(last));
+      if (last && !(clock && clock(frame) > clock(last))) return;
+      previous = frame;
+      if (clock) sample(clock(frame));
+    };
+
+    let lastPosition = -1;
+    const onAnimationFrame = (now: number) => {
+      if (video.currentTime === lastPosition) return;
+      lastPosition = video.currentTime;
+      sample(now);
     };
 
     // Each step schedules the next one first, so a throwing callback cannot end the loop.
     const hasVideoCallback = typeof video.requestVideoFrameCallback === 'function';
     const next = () => {
       if (hasVideoCallback) {
-        const id = video.requestVideoFrameCallback((_now, { mediaTime }) => {
+        const id = video.requestVideoFrameCallback((now, meta) => {
           next();
-          sample(mediaTime, mediaTime * 1000);
+          onVideoFrame({ now, meta });
         });
         this.cancelFrame = () => video.cancelVideoFrameCallback(id);
       } else {
         const id = requestAnimationFrame((now) => {
           next();
-          sample(video.currentTime, now);
+          onAnimationFrame(now);
         });
         this.cancelFrame = () => cancelAnimationFrame(id);
       }

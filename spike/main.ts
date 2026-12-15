@@ -389,9 +389,10 @@ function scheduleNextFrame(): void {
   if (!running) return;
   if (typeof video.requestVideoFrameCallback === 'function') {
     usingRvfc = true;
-    frameHandle = video.requestVideoFrameCallback((_now, metadata) => {
+    frameHandle = video.requestVideoFrameCallback((now, metadata) => {
       if (!running) return;
-      const mediaMs = metadata.mediaTime * 1000;
+      // WebKit (every iPhone browser) leaves mediaTime at 0 for camera streams.
+      const mediaMs = metadata.mediaTime * 1000 || (metadata.captureTime ?? now);
       if (mediaMs !== lastMediaTime) {
         lastMediaTime = mediaMs;
         processFrame(mediaMs);
