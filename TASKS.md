@@ -15,16 +15,16 @@
 | P1 | Technical Spike | 8 | 11 | 🟨 Code & ADRs done (T1.7 physical phone test left) |
 | P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings left) |
 | P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
-| P4 | Vision & Frame Sources | 12 | 21 | 🟨 Code done (T4.10 phone check and optional T4.11–T4.12 left) |
+| P4 | Vision & Frame Sources | 14 | 25 | 🟨 Camera code done (left: T4.10 phone check, T4.13–T4.14 data recorder, optional T4.11–T4.12) |
 | P5 | Pipeline & Worker | 8 | 17 | ⬜ Not started |
-| P6 | State Machine & Controller | 6 | 12 | ⬜ Not started |
+| P6 | State Machine & Controller | 7 | 13 | ⬜ Not started |
 | P7 | User Interface | 14 | 26.5 | ⬜ Not started |
 | P8 | Storage, History, Export | 6 | 9 | ⬜ Not started |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | ⬜ Not started |
 | P10 | Test Automation & Perf | 8 | 16 | ⬜ Not started |
 | P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
 | P12 | Release | 7 | 7 | ⬜ Not started |
-| | **Total** | **120** | **≈ 213** | |
+| | **Total** | **123** | **≈ 218** | |
 
 > **Textbook basis:** the processing methods follow Gonzalez & Woods, *Digital Image Processing*, 4th ed. (G&W). See Implementation Plan §5.1 for the chapter of each step.
 
@@ -72,7 +72,8 @@
 
 - [x] **T2.1** Write `docs/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
 - [x] **T2.2** Set up the Python environment: `research/requirements.txt`, venv, Jupyter · P:M · Est:0.5 · Deps:T0.7
-- [ ] **T2.3** Record ≥ 20 sessions of 30 s with the spike recorder while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T1.6, T2.1
+- [ ] **T2.3** Record ≥ 20 sessions of 30 s with the development recorder (T4.14) while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/raw/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T2.1, T4.14
+  - *When:* right after T4.14 and before T5.6, so the pipeline is tested on real signals from the start.
   - *Include:* rest and post-exercise; at least 2 devices; deliberately bad sessions (motion, pressure) labelled as such.
   - *Progress:* 24 deterministic synthetic pilot sessions (`datasets/synthetic/*.csv`, 18 clean + 6 bad) and `datasets/index.csv` generated via `research/generate_synthetic_dataset.py` so P2 notebooks & golden tests run end-to-end; real human + pulse oximeter recordings in `datasets/raw/` remain to be collected on physical hardware.
 - [x] **T2.4** `notebooks/01_explore.ipynb`: plot raw signals, FPS jitter and spectra; note any artefacts · P:M · Est:2 · Deps:T2.3
@@ -125,6 +126,10 @@
   - *How:* open `/?debug=1` on the phone, tap **Start camera**, then cover and uncover the lens.
 - [ ] **T4.11** *(optional)* HSI finger detection: convert the ROI mean colour to HSI and threshold hue/saturation/intensity (G&W Ch. 6); compare with the R/G rule on the dataset · P:C · Est:1.5 · Deps:T4.2, T2.3
 - [ ] **T4.12** *(optional)* Otsu threshold on the ROI red-channel histogram as a finger-coverage measure (G&W Ch. 10); compare with the fixed `minRed` rule · P:C · Est:1.5 · Deps:T4.1, T2.3
+- [ ] **T4.13** Development recorder, server side: a Vite plugin that runs only with `npm run dev` and saves each recording sent by a phone on the same Wi-Fi to `datasets/raw/` (signal CSV + metadata) (Implementation Plan §9.1) · P:M · Est:2 · Deps:T4.7
+  - *Done when:* invalid or oversized requests are rejected, and the production build contains no recorder code.
+- [ ] **T4.14** Development recorder, phone side: the debug page saves **every** camera session of 10 s or more by itself when it stops, then offers optional fields for the oximeter reading and the condition · P:M · Est:2 · Deps:T4.10, T4.13
+  - *Done when:* a session on a real phone shows up in `datasets/raw/` without tapping "save"; `datasets/README.md` and `docs/validation-protocol.md` describe the new procedure.
 
 ---
 
@@ -135,7 +140,8 @@
 - [ ] **T5.3** `workers/protocol.ts`: `ToWorker` / `FromWorker` discriminated unions · P:M · Est:0.5 · Deps:T3.1
 - [ ] **T5.4** `workers/dsp.worker.ts`: message handling, transferable waveform, error reporting · P:M · Est:2 · Deps:T5.1, T5.3
 - [ ] **T5.5** `services/dspClient.ts`: typed wrapper with sample batching (100 ms), event callbacks, and an inline fallback if there is no Worker · P:M · Est:2.5 · Deps:T5.4
-- [ ] **T5.6** Integration test: `RecordedFrameSource` → `HrPipeline` across `datasets/` prints MAE per file and overall · P:M · Est:2.5 · Deps:T4.7, T5.2
+- [ ] **T5.6** Integration test: `RecordedFrameSource` → `HrPipeline` across `datasets/` prints MAE per file and overall · P:M · Est:2.5 · Deps:T4.7, T5.2, T2.3
+  - *Real recordings:* also run on `datasets/raw/index.csv` when it exists, reported separately from the synthetic set. CI skips it, because raw recordings are not in Git.
   - *Done when:* overall MAE ≤ 5 BPM on clean sessions, and bad sessions return `null` or `low` confidence.
 - [ ] **T5.7** Robustness tests: 20% dropped frames, an FPS drop to 12 (window aborted), finger lost mid-window (buffer reset) · P:M · Est:2 · Deps:T5.1
 - [ ] **T5.8** Performance check: in a DevTools profile on a mid-range phone, no main-thread task over 16 ms during measurement · P:S · Est:2 · Deps:T5.5, T4.6
@@ -150,6 +156,7 @@
 - [ ] **T6.4** Global guards: `visibilitychange`, `pagehide`, and `beforeunload` trigger cleanup · P:M · Est:1 · Deps:T6.3
 - [ ] **T6.5** Controller tests with mocked services: **torch off and tracks stopped** on success, cancel, error and tab hide · P:M · Est:2 · Deps:T6.3, T6.4
 - [ ] **T6.6** Measurement progress pauses/resets correctly when the finger is removed · P:M · Est:1 · Deps:T6.3
+- [ ] **T6.7** Connect the development recorder to the controller, so with `npm run dev` **every real measurement** is saved, including failed and cancelled ones, together with the app's BPM, confidence, SQI and `algorithmVersion` · P:M · Est:1 · Deps:T4.13, T6.3
 
 ---
 
@@ -231,7 +238,7 @@
 - [ ] **T12.1** Delete or archive the `/spike` code; remove dead code and TODOs · P:M · Est:0.5 · Deps:P11
 - [ ] **T12.2** Final docs pass: README (demo link, screenshots, how to run), CONTRIBUTING, architecture, algorithm, ADRs · P:M · Est:2 · Deps:P11
 - [ ] **T12.3** `CHANGELOG.md` for 1.0.0 (Keep a Changelog format) · P:M · Est:0.5 · Deps:T12.2
-- [ ] **T12.4** Release checklist: DoD for all Must tasks, CI green, Lighthouse ≥ 90, device matrix updated, disclaimer visible · P:M · Est:1 · Deps:T12.1–T12.3
+- [ ] **T12.4** Release checklist: DoD for all Must tasks, CI green, Lighthouse ≥ 90, device matrix updated, disclaimer visible, no development recorder code in the production build · P:M · Est:1 · Deps:T12.1–T12.3
 - [ ] **T12.5** Tag `v1.0.0` and deploy to production · P:M · Est:0.5 · Deps:T12.4
 - [ ] **T12.6** Smoke test production on 2+ real phones · P:M · Est:1 · Deps:T12.5
 - [ ] **T12.7** Retrospective and v1.1 backlog (HRV, respiratory rate, iOS native wrapper, …) · P:S · Est:1.5 · Deps:T12.6

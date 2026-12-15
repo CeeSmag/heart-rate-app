@@ -425,6 +425,41 @@ async function setTorch(track, on: boolean): Promise<'on' | 'off' | 'unsupported
 - `RecordedFrameSource`: replays a CSV (`t,r,g,b,rStd,clipRatio`) in real time or as fast as possible. Used for integration tests and debug replay.
 - `SyntheticFrameSource`: generates a PPG from `syntheticPpg(params)`. Used for demos and tests.
 
+### 9.1 Development Data Collection
+
+**Goal:** during development, every use of the app on a test phone leaves a recording that can be used to improve the algorithm.
+
+**How:** the phone opens the app from the development server (`npm run dev`) over Wi-Fi. When a session ends, the app sends it to that server, which writes it to `datasets/raw/` on the development computer. There is no cloud service, and the deployed app still uploads nothing (ADR-001).
+
+```mermaid
+flowchart LR
+    Phone["Phone: debug page, later the measure page"] -->|"Wi-Fi, dev server only"| Vite["Vite plugin"]
+    Vite --> Raw["datasets/raw/ (Git-ignored)"]
+    Raw --> Test["T5.6: MAE on real recordings"]
+    Test --> Tune["Fix or tune, bump ALGORITHM_VERSION"]
+    Tune --> Phone
+```
+
+**Saved per session:** the `FrameSample` CSV (`t,r,g,b,rStd,clipRatio`), browser and camera label, torch state, FPS, date, `algorithmVersion`, and, if entered, the oximeter reading and the condition. From T6.7 also the app's own BPM, confidence and SQI. Never video, images or names.
+
+**When it is built:**
+
+| Step | Time | Why then |
+|---|---|---|
+| Recorder on the debug page (T4.13, T4.14) | After the phone check (T4.10), before P5 | Needs only a working camera. The raw signal is what matters: every later algorithm version can be run on old recordings, so starting early loses nothing |
+| ≥ 20 sessions with an oximeter (T2.3) | Right after, before T5.6 | P5 is then tested on real fingers, not only on synthetic signals |
+| Record every measurement (T6.7) | With the controller, before the UI | Normal use while building P7–P10 then adds data without extra work |
+| Confirm it is absent from the release (T12.4) | P12 | The public app keeps its promise that nothing is uploaded |
+
+**Rules:**
+- Only recordings with an oximeter reading can measure accuracy. The others help with finger detection, noise and rejecting bad signals.
+- Real recordings are indexed in `datasets/raw/index.csv` (same columns as `datasets/index.csv`). The committed index must not point to files that exist on one computer only.
+- Keep some sessions aside as a test set that is never used for tuning, as in T11.5.
+- Anyone else who uses the test phone must agree first (`docs/validation-protocol.md` §5).
+- The development computer's firewall must allow TCP port 5173 from the local network.
+
+Collecting data from the released app is a separate decision. It would need opt-in consent, a backend and a change to ADR-001 (see Q6).
+
 ---
 
 ## 10. UI Implementation
@@ -522,9 +557,9 @@ flowchart LR
 | **P1 Spike** | Prove camera + torch + signal on real phones | `/spike` page: torch toggle, live mean-R plot, FPS readout, CSV download | Device matrix filled for ≥ 3 phones; **go/no-go** recorded in ADR-005 |
 | **P2 Data & reference** | Real data and a reference algorithm | ≥ 20 recorded CSVs with reference HR; `reference_dsp.py`; tuning notebook | Python MAE ≤ 5 BPM on the recorded set; parameters copied into `config.ts` |
 | **P3 Core DSP** | Pure TS DSP library | `resample`, `detrend`, `fft` (+ inverse), `butterworth` (frequency domain), `freqFilter`, `spectrum`, `peaks`, `quality`, `syntheticPpg` | ≥ 90% coverage; golden tests match Python within tolerance |
-| **P4 Vision & sources** | Frames in, `FrameSample` out | `reduceRoi`, `detectFinger`, `CameraFrameSource`, `RecordedFrameSource`, `SyntheticFrameSource`, camera/torch services | Debug page shows live samples; finger detection works on 3 phones |
+| **P4 Vision & sources** | Frames in, `FrameSample` out | `reduceRoi`, `detectFinger`, `CameraFrameSource`, `RecordedFrameSource`, `SyntheticFrameSource`, camera/torch services, development recorder | Debug page shows live samples; finger detection works on 3 phones; phone sessions are saved to `datasets/raw/` during development |
 | **P5 Pipeline & worker** | End-to-end estimate from any source | `HrPipeline`, `dsp.worker.ts`, `protocol.ts`, `dspClient.ts` | Integration test: recorded CSVs → MAE ≤ 5 BPM; main thread never blocks > 16 ms |
-| **P6 State & controller** | Lifecycle orchestration | `measurementMachine.ts` (pure), `measurementController.ts` | All transitions unit-tested; cleanup verified (torch off) on every exit path |
+| **P6 State & controller** | Lifecycle orchestration | `measurementMachine.ts` (pure), `measurementController.ts`, every measurement recorded during development | All transitions unit-tested; cleanup verified (torch off) on every exit path |
 | **P7 UI** | Usable MVP | Pages, components, hints, error views | Full measurement on a real phone with no dev tools |
 | **P8 Storage** | Persistence | `storage.service.ts`, history page, CSV export, delete-all | Records survive reload; delete-all verified |
 | **P9 Hardening** | Production qualities | PWA, CSP headers, a11y fixes, i18n (en/tr), disclaimer, privacy page | Lighthouse ≥ 90 on all categories; axe reports 0 serious issues |
@@ -585,7 +620,7 @@ Assumes one developer working part-time (about 15–20 h/week). Halve it for ful
 | 1 | P0, P1 | Skeleton deployed; spike on phones; go/no-go |
 | 2 | P2 | Data recorded; Python reference working |
 | 3–4 | P3, P4 (parallel) | DSP library + vision/sources tested |
-| 5 | P5 | End-to-end estimate from recordings and live camera |
+| 5 | P4 recorder (T4.13–T4.14), T2.3, P5 | Real recordings collected; end-to-end estimate from recordings and live camera |
 | 6 | P6, P7 | MVP usable on a phone (**internal demo**) |
 | 7 | P8, P9 | History, PWA, a11y, i18n |
 | 8 | P10 | CI fully gated (E2E, accuracy, Lighthouse) |
@@ -603,4 +638,4 @@ Assumes one developer working part-time (about 15–20 h/week). Halve it for ful
 | Q3 | Which reference device is available for validation? | P2 | Fingertip pulse oximeter |
 | Q4 | UI languages? | P9 | English + Turkish |
 | Q5 | Measurement duration preference (20 s vs. 30 s)? | P7 | 20 s, configurable |
-| Q6 | Opt-in anonymous diagnostics (FPS, torch support)? | P9 | Off |
+| Q6 | Collect anything from the **released** app (opt-in diagnostics or signals)? Development-only collection is covered by §9.1 | P9 | Off |
