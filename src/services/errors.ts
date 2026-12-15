@@ -16,6 +16,11 @@ export class CameraUnavailableError extends AppError {
   override readonly userMessageKey = 'err.noCamera';
 }
 
+export class UnsupportedBrowserError extends AppError {
+  override readonly code = 'E_UNSUPPORTED';
+  override readonly userMessageKey = 'err.unsupported';
+}
+
 export class PermissionDeniedError extends AppError {
   override readonly code = 'E_PERMISSION';
   override readonly userMessageKey = 'err.permission';

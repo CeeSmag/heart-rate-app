@@ -382,6 +382,8 @@ A hand-written finite state machine (FSM) with no library: a pure `transition(st
 
 **Pipeline and finger:** `HrPipeline` skips the calibration period and starts over by itself when the finger is lifted. The controller only follows the finger status and must not reset the pipeline when the finger appears: that would also reset the finger detector and send the state machine back to `waitingFinger`.
 
+**Without the flash** a result never gets more than medium confidence, and the result screen says why (T9.9).
+
 **Global guards:** `visibilitychange: hidden` → `CANCEL`; `pagehide` → stop everything right away; a session longer than `maxSessionSec` → `DONE`; no frame for 3 s → `FAIL` (`E_IN_USE`). `beforeunload` is not used: the user can still choose to stay on the page, and `pagehide` covers every real exit.
 
 ---
@@ -492,7 +494,7 @@ Collecting data from the released app is a separate decision. It would need opt-
 A measurement gets its own history entry with the same address, so the phone's back button cancels it instead of leaving the app. The address itself must not change during a measurement: in an app opened from the home screen, WebKit then asks for the camera again.
 
 ### 10.2 Components
-`LightDisc` (camera view, progress ring and the number inside), `WaveformCanvas`, `SignalLevel` (bars **and** a word, for signal quality and confidence), `Disclaimer`, `Plot` (debug page). All texts for hints, results and errors are in `ui/lib/messages.ts`.
+`LightDisc` (camera view, progress ring and the number inside), `WaveformCanvas`, `SignalLevel` (bars **and** a word, for signal quality and confidence), `Disclaimer`, `Plot` (debug page). `ui/lib/messages.ts` picks the hints and help for each situation.
 
 ### 10.3 Live Hints Mapping
 | Condition | Hint |
@@ -505,10 +507,12 @@ A measurement gets its own history entry with the same address, so the phone's b
 | `torch` is not `on` | "Cover the camera with your fingertip and hold it close to a bright lamp." |
 
 ### 10.4 Styling
-Plain CSS with custom properties (design tokens), mobile-first, dark theme (it also reduces glare), and support for `prefers-reduced-motion`. The idea is light through a fingertip: a warm grey ground and one clay-coloured disc, which turns into the camera view while measuring. Colours stay muted everywhere, and the camera view is shown with less saturation. Everything else stays quiet. The system font is used (rounded on iPhones), so nothing has to be downloaded. Every button must fit without scrolling at 393 × 640, the space an iPhone browser leaves between its bars.
+Plain CSS with custom properties (design tokens), mobile-first, dark theme (it also reduces glare), and support for `prefers-reduced-motion`. The idea is light through a fingertip: a warm grey ground and one clay-coloured disc, which turns into the camera view while measuring. Colours stay muted everywhere, and the camera view is shown with less saturation. Everything else stays quiet. The system font is used (rounded on iPhones), so nothing has to be downloaded. **Offline and updates:** the service worker keeps the whole app except `/spike` on the phone. A new version is downloaded in the background and applied only on the home screen while nothing is being measured, because applying it reloads the page (`ui/lib/appUpdate.ts`).
+
+Every button must fit without scrolling at 393 × 640, the space an iPhone browser leaves between its bars.
 
 ### 10.5 i18n
-`src/ui/i18n/{en,tr}.json` plus a tiny `t(key)` helper. Language is detected from `navigator.language`.
+`src/ui/i18n/{en,tr}.json` plus a tiny `t(key)` helper. The first browser language the app has is used, English otherwise, and the About page can change it. Tests check that both files have the same keys and placeholders. The debug page and the development recorder are in English only.
 
 ---
 
@@ -536,6 +540,7 @@ abstract class AppError extends Error { abstract code: string; abstract userMess
 class InsecureContextError    extends AppError { code = 'E_INSECURE';     userMessageKey = 'err.insecure'; }
 class CameraUnavailableError  extends AppError { code = 'E_NO_CAMERA';    userMessageKey = 'err.noCamera'; }
 class PermissionDeniedError   extends AppError { code = 'E_PERMISSION';   userMessageKey = 'err.permission'; }
+class UnsupportedBrowserError extends AppError { code = 'E_UNSUPPORTED';  userMessageKey = 'err.unsupported'; }
 class CameraInUseError        extends AppError { code = 'E_IN_USE';       userMessageKey = 'err.inUse'; }
 class LowFrameRateError       extends AppError { code = 'E_LOW_FPS';      userMessageKey = 'err.lowFps'; }
 class FingerTimeoutError      extends AppError { code = 'E_NO_FINGER';    userMessageKey = 'err.noFinger'; }

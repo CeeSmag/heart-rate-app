@@ -1,6 +1,7 @@
 // What the app says in each situation (T7.10-T7.12, IMPLEMENTATION_PLAN.md §10.3).
-import type { FingerStatus, MeasurementResult, PipelineUpdate, SourceInfo } from '@core/types';
+import type { MeasurementResult, PipelineUpdate, SourceInfo } from '@core/types';
 import type { MeasurementState } from '@state/measurementMachine';
+import { t } from '@ui/i18n';
 
 export interface Message {
   title: string;
@@ -8,13 +9,6 @@ export interface Message {
 }
 
 const MAX_MOTION = 0.5;
-
-const FINGER_HINTS: Record<NonNullable<FingerStatus['reason']>, string> = {
-  'too-dark': 'Cover both the camera and the flash with your fingertip.',
-  'not-red': 'Place your fingertip fully over the camera. The circle turns red.',
-  'non-uniform': 'Cover the whole lens.',
-  saturated: 'Press a little more gently.',
-};
 
 export interface LiveContext {
   update: PipelineUpdate | null;
@@ -30,102 +24,60 @@ export function liveMessage(
 ): Message | null {
   switch (state.name) {
     case 'requesting':
-      return {
-        title: 'Opening the camera',
-        text: 'If your phone asks, allow the camera. The video stays on your phone.',
-      };
+      return { title: t('live.opening.title'), text: t('live.opening.text') };
     case 'waitingFinger': {
-      const reason = update?.finger.reason;
+      const reason = update?.finger.reason ?? 'too-dark';
       const noFlash = torch !== undefined && torch !== 'on';
-      const hint = FINGER_HINTS[reason ?? 'too-dark'];
-      const lampHint = 'Cover the camera with your fingertip and hold it close to a bright lamp.';
       return {
-        title: restarted ? 'Your finger moved, starting again' : 'Place your fingertip',
-        text: noFlash && (reason ?? 'too-dark') === 'too-dark' ? lampHint : hint,
+        title: t(restarted ? 'live.restarted.title' : 'live.place.title'),
+        text: t(noFlash && reason === 'too-dark' ? 'live.hint.lamp' : `live.hint.${reason}`),
       };
     }
     case 'calibrating':
-      return { title: 'Finger found', text: 'Hold still while the light settles.' };
+      return { title: t('live.found.title'), text: t('live.found.text') };
     case 'measuring': {
       const moving = (update?.latest?.quality.motionPenalty ?? 0) > MAX_MOTION;
       return {
-        title: 'Measuring',
-        text: moving ? 'Hold still.' : 'Keep your finger there and breathe normally.',
+        title: t('live.measuring.title'),
+        text: t(moving ? 'live.measuring.moving' : 'live.measuring.text'),
       };
     }
     case 'finalizing':
-      return { title: 'Measuring', text: 'Almost done.' };
+      return { title: t('live.measuring.title'), text: t('live.measuring.finalizing') };
     default:
       return null;
   }
 }
 
-export const CONFIDENCE: Record<MeasurementResult['confidence'], Message> = {
-  high: { title: 'High confidence', text: 'The signal was clear and steady.' },
-  medium: {
-    title: 'Medium confidence',
-    text: 'The signal was a little uneven. Measure again to be sure.',
-  },
-  low: {
-    title: 'Low confidence',
-    text: 'The signal was weak. Treat this as a rough number and measure again.',
-  },
-};
-
 export const CONFIDENCE_LEVEL = { low: 1, medium: 2, high: 3 } as const;
 
-export const HISTORY_PROBLEM = {
-  load: 'Your earlier results could not be read. The browser may be blocking storage.',
-  save: 'This result could not be saved and will be gone when you close the app. The browser may be blocking storage.',
-  delete: 'The results could not be deleted. Reload the page and try again.',
-} as const;
+export function resultMessage(confidence: MeasurementResult['confidence'], flash: boolean) {
+  return {
+    title: t('result.title'),
+    text: t(flash || confidence === 'low' ? `confidence.${confidence}.text` : 'confidence.noFlash'),
+  };
+}
 
 export interface Problem extends Message {
   steps: string[];
-  /** Label of the main button. Without one, trying again cannot help. */
-  retry?: string;
-  reload?: boolean;
+  /** What the main button does. Without one, trying again cannot help. */
+  action?: 'retry' | 'reload';
 }
-
-const RETRY = 'Try again';
 
 export function retryProblem(reason: 'low-quality' | 'insufficient-data'): Problem {
   return reason === 'low-quality'
     ? {
-        title: 'No clear pulse found',
-        text: 'There was too much movement or too little light to give you a number.',
-        steps: [
-          'Rest your hand and the phone on a table.',
-          'Press lightly. Pressing hard hides the pulse.',
-          'If your fingers are cold, warm them up first.',
-        ],
-        retry: RETRY,
+        title: t('retry.quality.title'),
+        text: t('retry.quality.text'),
+        steps: [t('tip.table'), t('tip.light'), t('tip.warm')],
+        action: 'retry',
       }
     : {
-        title: 'The measurement was too short',
-        text: 'Your finger has to stay on the camera for about 25 seconds without a break.',
-        steps: [
-          'Rest your hand and the phone on a table.',
-          'Cover the camera and the flash with one fingertip.',
-          'Lift your finger only when the result appears.',
-        ],
-        retry: RETRY,
+        title: t('retry.short.title'),
+        text: t('retry.short.text'),
+        steps: [t('tip.table'), t('tip.cover'), t('tip.stay')],
+        action: 'retry',
       };
-}
-
-function permissionSteps(userAgent: string): string[] {
-  if (/iPhone|iPad/.test(userAgent)) {
-    return [
-      'In Safari, open the page menu in the address bar, then Website Settings, and allow the camera.',
-      'In another browser, open the iPhone Settings app, choose the browser and turn on Camera.',
-      'Reload this page.',
-    ];
-  }
-  return [
-    'Tap the icon next to the address and open the permissions.',
-    'Allow the camera.',
-    'Reload this page.',
-  ];
 }
 
 /** Keyed by `AppError.userMessageKey`. */
@@ -133,56 +85,55 @@ export function errorProblem(key: string, userAgent: string): Problem {
   switch (key) {
     case 'err.permission':
       return {
-        title: 'The camera is blocked',
-        text: 'This app reads your pulse through the camera, so it needs permission to use it.',
-        steps: permissionSteps(userAgent),
-        retry: 'Reload',
-        reload: true,
+        title: t('error.permission.title'),
+        text: t('error.permission.text'),
+        steps: /iPhone|iPad/.test(userAgent)
+          ? [t('error.permission.safari'), t('error.permission.iphone'), t('tip.reload')]
+          : [t('error.permission.icon'), t('error.permission.allow'), t('tip.reload')],
+        action: 'reload',
       };
     case 'err.noCamera':
       return {
-        title: 'No camera found',
-        text: 'Open this page on a phone with a camera on the back.',
+        title: t('error.noCamera.title'),
+        text: t('error.noCamera.text'),
         steps: [],
-        retry: RETRY,
+        action: 'retry',
+      };
+    case 'err.unsupported':
+      return {
+        title: t('error.unsupported.title'),
+        text: t('error.unsupported.text'),
+        steps: [t('error.unsupported.step')],
       };
     case 'err.insecure':
-      return {
-        title: 'This page is not secure',
-        text: 'Browsers allow the camera only on secure pages. Open the address with https://.',
-        steps: [],
-      };
+      return { title: t('error.insecure.title'), text: t('error.insecure.text'), steps: [] };
     case 'err.inUse':
       return {
-        title: 'The camera stopped',
-        text: 'Another app or a call may be using it.',
-        steps: ['Close other apps that use the camera.', 'Try again.'],
-        retry: RETRY,
+        title: t('error.inUse.title'),
+        text: t('error.inUse.text'),
+        steps: [t('error.inUse.step'), t('tip.tryAgain')],
+        action: 'retry',
       };
     case 'err.lowFps':
       return {
-        title: 'The camera is too slow',
-        text: 'It did not send enough pictures per second to see your pulse.',
-        steps: ['Turn off battery saving.', 'Close other apps.', 'Try again.'],
-        retry: RETRY,
+        title: t('error.lowFps.title'),
+        text: t('error.lowFps.text'),
+        steps: [t('error.lowFps.step'), t('tip.closeApps'), t('tip.tryAgain')],
+        action: 'retry',
       };
     case 'err.noFinger':
       return {
-        title: 'No finger found',
-        text: 'The camera and flash turned off after 30 seconds of waiting.',
-        steps: [
-          'Cover the camera and the flash with one fingertip.',
-          'The circle on the screen shows what the camera sees. It should turn red.',
-        ],
-        retry: RETRY,
+        title: t('error.noFinger.title'),
+        text: t('error.noFinger.text'),
+        steps: [t('tip.cover'), t('tip.circle')],
+        action: 'retry',
       };
     default:
       return {
-        title: 'The measurement stopped',
-        text: 'Something in the app failed. Reloading the page usually fixes it.',
+        title: t('error.generic.title'),
+        text: t('error.generic.text'),
         steps: [],
-        retry: 'Reload',
-        reload: true,
+        action: 'reload',
       };
   }
 }

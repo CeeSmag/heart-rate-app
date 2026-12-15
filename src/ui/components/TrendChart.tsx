@@ -1,7 +1,7 @@
 // Results over time, one dot per measurement (T8.3). The list below it has the same numbers.
 import { useState } from 'preact/hooks';
 import type { MeasurementRecord } from '@services/storage.service';
-import { formatDateTime } from '@ui/lib/format';
+import { formatDateTime, t } from '@ui/i18n';
 
 const MAX_POINTS = 30;
 const WIDTH = 340;
@@ -37,7 +37,7 @@ export function TrendChart({ records }: { records: readonly MeasurementRecord[] 
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={`Last ${shown.length} results, from ${low} to ${high} BPM`}
+        aria-label={t('history.chart', { n: shown.length, low, high })}
         onPointerDown={pick}
         onPointerMove={pick}
       >
@@ -62,7 +62,7 @@ export function TrendChart({ records }: { records: readonly MeasurementRecord[] 
       </svg>
       {point && (
         <figcaption>
-          {point.bpm} BPM, {formatDateTime(point.createdAt)}
+          {point.bpm} {t('bpm')}, {formatDateTime(point.createdAt)}
         </figcaption>
       )}
     </figure>

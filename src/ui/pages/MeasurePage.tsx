@@ -8,16 +8,15 @@ import type { MeasurementHistory } from '@state/measurementHistory';
 import { Disclaimer } from '@ui/components/Disclaimer';
 import { LightDisc } from '@ui/components/LightDisc';
 import { SignalLevel } from '@ui/components/SignalLevel';
+import { Steps } from '@ui/components/Steps';
 import { WaveformCanvas } from '@ui/components/WaveformCanvas';
-import { formatDateTime } from '@ui/lib/format';
+import { formatDateTime, t } from '@ui/i18n';
 import {
-  CONFIDENCE,
   CONFIDENCE_LEVEL,
-  HISTORY_PROBLEM,
   errorProblem,
   liveMessage,
+  resultMessage,
   retryProblem,
-  type Problem,
 } from '@ui/lib/messages';
 
 interface Props {
@@ -31,6 +30,7 @@ export function MeasurePage({ controller, history, children }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const mainButton = useRef<HTMLButtonElement>(null);
   const hadFinger = useRef(false);
+  const hadFlash = useRef(true);
 
   const state = controller.state.value;
   const { name } = state;
@@ -39,6 +39,7 @@ export function MeasurePage({ controller, history, children }: Props) {
   const last = history.records.value[0];
   const info = controller.info.value;
 
+  if (info) hadFlash.current = info.torch === 'on';
   if (name === 'requesting') hadFinger.current = false;
   if (name === 'calibrating') hadFinger.current = true;
   const live = liveMessage(state, {
@@ -73,11 +74,8 @@ export function MeasurePage({ controller, history, children }: Props) {
     live ??
     problem ??
     (name === 'result'
-      ? { title: 'Your heart rate', text: CONFIDENCE[state.result.confidence].text }
-      : {
-          title: 'Measure your heart rate with one fingertip',
-          text: 'Cover the camera and the flash, then hold still for about 25 seconds.',
-        });
+      ? resultMessage(state.result.confidence, hadFlash.current)
+      : { title: t('home.title'), text: t('home.text') });
 
   const hasFinger = name === 'calibrating' || name === 'measuring';
   const bpm = name === 'result' ? state.result.bpm : hasFinger ? update?.latest?.bpm : undefined;
@@ -105,15 +103,15 @@ export function MeasurePage({ controller, history, children }: Props) {
             disabled={name === 'stopping'}
             onClick={start}
           >
-            Measure
+            {t('home.measure')}
           </button>
         )}
         {bpm !== undefined && (
           <p class="bpm">
-            <strong>{Math.round(bpm)}</strong> BPM
+            <strong>{Math.round(bpm)}</strong> {t('bpm')}
           </p>
         )}
-        {hasFinger && bpm === undefined && <p class="disc-note">Finding your pulse</p>}
+        {hasFinger && bpm === undefined && <p class="disc-note">{t('live.finding')}</p>}
       </LightDisc>
 
       <div class="details">
@@ -126,15 +124,19 @@ export function MeasurePage({ controller, history, children }: Props) {
             />
             <div class="details-row">
               {sqi === undefined ? (
-                <SignalLevel level={0} label="Checking signal" />
+                <SignalLevel level={0} label={t('signal.checking')} />
               ) : sqi >= config.result.highSqi ? (
-                <SignalLevel level={3} label="Good signal" />
+                <SignalLevel level={3} label={t('signal.good')} />
               ) : sqi >= config.quality.accept ? (
-                <SignalLevel level={2} label="Fair signal" />
+                <SignalLevel level={2} label={t('signal.fair')} />
               ) : (
-                <SignalLevel level={1} label="Weak signal" />
+                <SignalLevel level={1} label={t('signal.weak')} />
               )}
-              <p>{Math.ceil((1 - progress) * config.timing.measurementSec)} s left</p>
+              <p>
+                {t('live.secondsLeft', {
+                  n: Math.ceil((1 - progress) * config.timing.measurementSec),
+                })}
+              </p>
             </div>
           </>
         )}
@@ -142,22 +144,21 @@ export function MeasurePage({ controller, history, children }: Props) {
           <>
             <SignalLevel
               level={CONFIDENCE_LEVEL[state.result.confidence]}
-              label={CONFIDENCE[state.result.confidence].title}
+              label={t(`confidence.${state.result.confidence}.title`)}
             />
-            {history.problem.value === 'save' && <p role="alert">{HISTORY_PROBLEM.save}</p>}
+            {history.problem.value === 'save' && <p role="alert">{t('history.problem.save')}</p>}
           </>
         )}
-        {problem && <ProblemSteps problem={problem} />}
+        {problem && <Steps steps={problem.steps} />}
         {screen === 'home' && (
           <>
             {last && (
-              <p>
-                Last result: {last.bpm} BPM, {formatDateTime(last.createdAt)}
-              </p>
+              <p>{t('home.last', { bpm: last.bpm, time: formatDateTime(last.createdAt) })}</p>
             )}
             <nav class="links">
-              <a href="#/history">Your results</a>
-              <a href="#/onboarding">How to hold your finger</a>
+              <a href="#/history">{t('nav.results')}</a>
+              <a href="#/onboarding">{t('nav.guide')}</a>
+              <a href="#/about">{t('nav.about')}</a>
             </nav>
           </>
         )}
@@ -168,47 +169,36 @@ export function MeasurePage({ controller, history, children }: Props) {
         <div class="actions">
           {live && name !== 'finalizing' && (
             <button ref={mainButton} type="button" onClick={controller.cancel}>
-              Cancel
+              {t('live.cancel')}
             </button>
           )}
           {name === 'result' && (
             <button ref={mainButton} type="button" class="primary" onClick={start}>
-              Measure again
+              {t('result.again')}
             </button>
           )}
-          {problem?.retry && (
+          {problem?.action && (
             <button
               ref={mainButton}
               type="button"
               class="primary"
-              onClick={problem.reload ? () => location.reload() : start}
+              onClick={problem.action === 'reload' ? () => location.reload() : start}
             >
-              {problem.retry}
+              {t(`problem.${problem.action}`)}
             </button>
           )}
           {!live && (
             <button
-              ref={problem && !problem.retry ? mainButton : undefined}
+              ref={problem && !problem.action ? mainButton : undefined}
               type="button"
               onClick={close}
             >
-              {problem ? 'Back' : 'Done'}
+              {t(problem ? 'problem.back' : 'result.done')}
             </button>
           )}
         </div>
       )}
       {!live && <Disclaimer />}
     </main>
-  );
-}
-
-function ProblemSteps({ problem }: { problem: Problem }) {
-  if (problem.steps.length === 0) return null;
-  return (
-    <ul class="steps">
-      {problem.steps.map((step) => (
-        <li key={step}>{step}</li>
-      ))}
-    </ul>
   );
 }

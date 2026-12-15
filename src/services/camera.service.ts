@@ -1,6 +1,12 @@
 // Rear camera access (T4.4, IMPLEMENTATION_PLAN.md §9).
 import { defaultConfig } from '@core/config';
-import { CameraUnavailableError, InsecureContextError, mapMediaError } from './errors';
+import {
+  CameraUnavailableError,
+  InsecureContextError,
+  mapMediaError,
+  UnsupportedBrowserError,
+  type AppError,
+} from './errors';
 import {
   applyCameraSettings,
   getCapabilities,
@@ -20,13 +26,20 @@ export interface CameraHandle {
 
 const BACK_CAMERA = /back|rear|environment/i;
 
+/** Why this browser can never open a camera on this page, or `null` if it can be tried (T9.10). */
+export function findCameraBlocker(): AppError | null {
+  if (!window.isSecureContext) return new InsecureContextError('Camera access requires HTTPS.');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return new UnsupportedBrowserError('This browser has no camera API.');
+  }
+  return null;
+}
+
 export async function openRearCamera(
   cfg: CameraConfig = defaultConfig.camera,
 ): Promise<CameraHandle> {
-  if (!window.isSecureContext) throw new InsecureContextError('Camera access requires HTTPS.');
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new CameraUnavailableError('This browser has no camera API.');
-  }
+  const blocked = findCameraBlocker();
+  if (blocked) throw blocked;
   try {
     return await preferTorchCamera(await open(cfg), cfg);
   } catch (e) {

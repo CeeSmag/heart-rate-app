@@ -1,0 +1,150 @@
+:root {
+  color-scheme: dark;
+  --bg: #111318;
+  --surface: #1a1e26;
+  --border: #2c3340;
+  --fg: #e8e9ec;
+  --muted: #9aa0aa;
+  --accent: #ef4444;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.45;
+}
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  gap: 0.9rem;
+}
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+h2 {
+  font-size: 0.95rem;
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+button,
+select {
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #242a36;
+  color: var(--fg);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+video {
+  width: 100%;
+  max-height: 220px;
+  background: #000;
+  border-radius: 8px;
+  object-fit: cover;
+}
+canvas#plot {
+  width: 100%;
+  height: 150px;
+  display: block;
+  background: #0b0d11;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat {
+  background: #12151c;
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+}
+.stat .label {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.stat .value {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+pre {
+  margin: 0;
+  padding: 0.65rem;
+  background: #0b0d11;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 0.75rem;
+  max-height: 200px;
+}
+.status {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.status.ok {
+  color: var(--ok);
+}
+.status.warn {
+  color: var(--warn);
+}
+.status.err {
+  color: var(--accent);
+}
+a {
+  color: #93c5fd;
+}
+.row.spread {
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+.row.spread h2 {
+  margin: 0;
+}
+.card .row + .row,
+.card .status {
+  margin: 0.6rem 0 0;
+}
+.card .row .status {
+  margin: 0;
+}

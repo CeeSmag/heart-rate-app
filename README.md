@@ -45,7 +45,9 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 | P5 | Full pipeline in a Web Worker | 🟨 Code done (phone performance check left) |
 | P6 | Measurement state machine | ✅ Done |
 | P7 | User interface | 🟨 Built (phone check left) |
-| P8–P10 | History, PWA, accessibility, test automation | ⬜ |
+| P8 | Saved results, history, export | ✅ Done |
+| P9 | Offline use, security, languages, accessibility | 🟨 Built (phone checks left) |
+| P10 | Test automation | ⬜ |
 | P11 | Accuracy validation | ⬜ |
 | P12 | Release v1.0 | ⬜ |
 
@@ -112,6 +114,10 @@ research/      Python reference implementation + notebooks
 1. R. C. Gonzalez and R. E. Woods, *Digital Image Processing*, 4th ed. Pearson, 2018. (main reference for the project)
 2. J. Allen, "Photoplethysmography and its application in clinical physiological measurement," *Physiological Measurement*, vol. 28, no. 3, 2007.
 3. C. G. Scully et al., "Physiological parameter monitoring from optical recordings with a mobile phone," *IEEE Trans. Biomedical Engineering*, vol. 59, no. 1, 2012.
+
+## Privacy
+
+Pictures and results never leave the phone. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

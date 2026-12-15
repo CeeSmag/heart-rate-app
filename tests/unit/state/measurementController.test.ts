@@ -119,6 +119,13 @@ describe('MeasurementController (T6.3)', () => {
     expect(controller.update.value).toBeNull();
   });
 
+  it('never claims high confidence without the flash (T9.9)', async () => {
+    const start = camera.start.bind(camera);
+    camera.start = async (onSample) => ({ ...(await start(onSample)), torch: 'unsupported' });
+    await startUntil('result');
+    expect(controller.state.value).toMatchObject({ result: { bpm: 72, confidence: 'medium' } });
+  });
+
   it('shows live values and progress while measuring', async () => {
     await startUntil('measuring');
     expect(controller.info.value).toEqual(INFO);

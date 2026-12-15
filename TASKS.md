@@ -20,7 +20,7 @@
 | P6 | State Machine & Controller | 7 | 13 | ✅ Done |
 | P7 | User Interface | 14 | 26.5 | 🟨 Built (left: the milestone check on a real phone) |
 | P8 | Storage, History, Export | 6 | 9 | ✅ Done |
-| P9 | PWA, Security, A11y, i18n | 10 | 15 | ⬜ Not started |
+| P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe and Lighthouse run of T9.7, screen reader check T9.8) |
 | P10 | Test Automation & Perf | 8 | 16 | ⬜ Not started |
 | P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
 | P12 | Release | 7 | 7 | ⬜ Not started |
@@ -197,17 +197,19 @@
 
 ## P9: PWA, Security, Accessibility, i18n
 
-- [ ] **T9.1** `vite-plugin-pwa`: manifest, icons (192/512/maskable), offline precache · P:S · Est:2 · Deps:T7.3
+- [x] **T9.1** `vite-plugin-pwa`: manifest, icons (192/512/maskable), offline precache · P:S · Est:2 · Deps:T7.3
   - *Done when:* the app installs to the home screen and loads offline.
-- [ ] **T9.2** Security headers in `vercel.json`: CSP (no inline, `self` only), `Permissions-Policy: camera=(self)`, HSTS, `Referrer-Policy`, `X-Content-Type-Options` · P:M · Est:1.5 · Deps:T0.10
-- [ ] **T9.3** Enable Dependabot/Renovate and run `npm audit` in CI · P:M · Est:0.5 · Deps:T0.9
-- [ ] **T9.4** i18n helper and `en.json` / `tr.json`; extract all strings · P:S · Est:2.5 · Deps:P7
-- [ ] **T9.5** `AboutPage`: how it works, privacy statement, version and algorithm version, medical disclaimer · P:M · Est:1.5 · Deps:T7.3
-- [ ] **T9.6** Write `PRIVACY.md` (no data leaves the device; local storage only; how to delete it) · P:M · Est:1 · Deps:–
+  - *Progress:* a full measurement works offline in Chromium. Installing on a phone is still to be checked.
+- [x] **T9.2** Security headers in `vercel.json`: CSP (no inline, `self` only), `Permissions-Policy: camera=(self)`, HSTS, `Referrer-Policy`, `X-Content-Type-Options` · P:M · Est:1.5 · Deps:T0.10
+- [x] **T9.3** Enable Dependabot/Renovate and run `npm audit` in CI · P:M · Est:0.5 · Deps:T0.9
+- [x] **T9.4** i18n helper and `en.json` / `tr.json`; extract all strings · P:S · Est:2.5 · Deps:P7
+- [x] **T9.5** `AboutPage`: how it works, privacy statement, version and algorithm version, medical disclaimer · P:M · Est:1.5 · Deps:T7.3
+- [x] **T9.6** Write `PRIVACY.md` (no data leaves the device; local storage only; how to delete it) · P:M · Est:1 · Deps:–
 - [ ] **T9.7** Accessibility audit with axe DevTools and Lighthouse; fix contrast, labels, focus order and touch targets · P:M · Est:2.5 · Deps:P7
+  - *Progress:* contrast, names of controls, focus order, headings and touch targets checked with Chromium on every screen in both languages, nothing open. axe and Lighthouse themselves were not run, T10.6 adds Lighthouse to CI.
 - [ ] **T9.8** Screen-reader pass (TalkBack): the result is announced and every control is labelled · P:S · Est:1 · Deps:T9.7
-- [ ] **T9.9** Graceful degradation when the torch is unsupported (hint plus lower confidence) · P:M · Est:1.5 · Deps:T6.3, T7.10
-- [ ] **T9.10** Unsupported-browser detection page (no `getUserMedia` / insecure context) · P:M · Est:1 · Deps:T4.3
+- [x] **T9.9** Graceful degradation when the torch is unsupported (hint plus lower confidence) · P:M · Est:1.5 · Deps:T6.3, T7.10
+- [x] **T9.10** Unsupported-browser detection page (no `getUserMedia` / insecure context) · P:M · Est:1 · Deps:T4.3
 
 ---
 

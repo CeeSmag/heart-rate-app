@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { PipelineUpdate } from '@core/types';
 import * as errors from '@services/errors';
 import type { MeasurementState } from '@state/measurementMachine';
-import { errorProblem, liveMessage, retryProblem } from '@ui/lib/messages';
+import { setLanguage } from '@ui/i18n';
+import { errorProblem, liveMessage, resultMessage, retryProblem } from '@ui/lib/messages';
 
 const update = (over: Partial<PipelineUpdate> = {}): PipelineUpdate => ({
   finger: { present: false },
@@ -12,6 +13,8 @@ const update = (over: Partial<PipelineUpdate> = {}): PipelineUpdate => ({
   ...over,
 });
 const live = { update: null, torch: 'on' as const, restarted: false };
+beforeAll(() => setLanguage('en'));
+
 const waiting: MeasurementState = { name: 'waitingFinger' };
 
 describe('live hints (T7.10)', () => {
@@ -72,6 +75,12 @@ describe('problems (T7.11, T7.12)', () => {
     const android = errorProblem('err.permission', 'Mozilla/5.0 (Linux; Android 16)');
     expect(iphone.steps.join()).toContain('iPhone Settings');
     expect(android.steps.join()).not.toContain('iPhone');
+  });
+
+  it('says when a result was measured without the flash', () => {
+    expect(resultMessage('medium', true).text).not.toContain('flash');
+    expect(resultMessage('medium', false).text).toContain('without the flash');
+    expect(resultMessage('low', false).text).toContain('weak');
   });
 
   it('gives different tips for a weak and a short signal', () => {

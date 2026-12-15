@@ -1,27 +1,22 @@
 // How to place the finger, shown on the first visit and from the home screen (T7.7).
 import { Disclaimer } from '@ui/components/Disclaimer';
+import { t } from '@ui/i18n';
 
 export function OnboardingPage({ onDone }: { onDone: () => void }) {
   return (
     <main class="screen" data-screen="guide">
-      <h1>How to hold your finger</h1>
+      <h1>{t('nav.guide')}</h1>
       <PhoneAndFinger />
       <ol class="steps">
-        <li>
-          <strong>Cover the camera and the flash.</strong> Use one fingertip on the back of the
-          phone. The circle on the screen shows what the camera sees, and it turns red.
-        </li>
-        <li>
-          <strong>Press lightly.</strong> Pressing hard pushes the blood away and hides your pulse.
-        </li>
-        <li>
-          <strong>Hold still for about 25 seconds.</strong> Rest your hand on a table. The flash can
-          feel warm, so lift your finger if it gets uncomfortable.
-        </li>
+        {([1, 2, 3] as const).map((n) => (
+          <li key={n}>
+            <strong>{t(`guide.${n}.title`)}</strong> {t(`guide.${n}.text`)}
+          </li>
+        ))}
       </ol>
       <div class="actions">
         <button type="button" class="primary" onClick={onDone}>
-          Got it
+          {t('guide.done')}
         </button>
       </div>
       <Disclaimer />
@@ -32,12 +27,7 @@ export function OnboardingPage({ onDone }: { onDone: () => void }) {
 /** Back of a phone with a fingertip over the camera and flash, lit from below. */
 function PhoneAndFinger() {
   return (
-    <svg
-      class="guide-picture"
-      viewBox="0 0 320 190"
-      role="img"
-      aria-label="The back of a phone. One fingertip covers both the camera and the flash."
-    >
+    <svg class="guide-picture" viewBox="0 0 320 190" role="img" aria-label={t('guide.picture')}>
       <defs>
         <radialGradient id="lit" gradientUnits="userSpaceOnUse" cx="95" cy="98" r="96">
           <stop offset="0" stop-color="#d9ac9b" />

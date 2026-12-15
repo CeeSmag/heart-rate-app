@@ -1,18 +1,18 @@
 // Small preferences kept on this device. Storage can be blocked (private mode), which only means
 // that a preference is forgotten.
-const GUIDE_SEEN = 'guideSeen';
+type Preference = 'guideSeen' | 'language';
 
-export function wasGuideSeen(): boolean {
+export function readPreference(name: Preference): string | null {
   try {
-    return localStorage.getItem(GUIDE_SEEN) === '1';
+    return localStorage.getItem(name);
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function setGuideSeen(): void {
+export function savePreference(name: Preference, value: string): void {
   try {
-    localStorage.setItem(GUIDE_SEEN, '1');
+    localStorage.setItem(name, value);
   } catch {
     // see above
   }

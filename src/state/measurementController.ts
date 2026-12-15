@@ -5,6 +5,7 @@ import { defaultConfig, type AppConfig } from '@core/config';
 import type {
   FrameSample,
   FrameSource,
+  MeasurementOutcome,
   MeasurementResult,
   PipelineUpdate,
   SourceInfo,
@@ -235,7 +236,7 @@ export class MeasurementController {
           const error = new LowFrameRateError(`Only ${fps.toFixed(0)} frames per second.`);
           this.send({ type: 'FAIL', error });
         } else {
-          this.send({ type: 'OUTCOME', outcome });
+          this.send({ type: 'OUTCOME', outcome: limitConfidence(outcome, session) });
         }
       },
       (e: unknown) => {
@@ -268,4 +269,11 @@ export class MeasurementController {
     const { source, info, samples } = session;
     if (info) this.options.onSessionEnd?.({ source: source.kind, info, samples, end });
   }
+}
+
+/** Without the flash the light is weaker and less even, so never claim high confidence (T9.9). */
+function limitConfidence(outcome: MeasurementOutcome, { source, info }: Session) {
+  const noFlash = source.kind === 'camera' && info?.torch !== 'on';
+  if (!noFlash || outcome.result?.confidence !== 'high') return outcome;
+  return { result: { ...outcome.result, confidence: 'medium' as const } };
 }

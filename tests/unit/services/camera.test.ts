@@ -12,7 +12,7 @@ describe('openRearCamera (T4.4)', () => {
     await expect(openRearCamera()).rejects.toMatchObject({ code: 'E_INSECURE' });
     vi.stubGlobal('window', { isSecureContext: true });
     vi.stubGlobal('navigator', {});
-    await expect(openRearCamera()).rejects.toMatchObject({ code: 'E_NO_CAMERA' });
+    await expect(openRearCamera()).rejects.toMatchObject({ code: 'E_UNSUPPORTED' });
   });
 
   it('maps a refused permission', async () => {

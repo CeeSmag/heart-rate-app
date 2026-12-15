@@ -1,6 +1,7 @@
 // The round light at the centre of the app: the live camera view while measuring, so a covered
 // camera really glows, and a drawn glow before and after.
 import type { ComponentChildren, RefObject } from 'preact';
+import { t } from '@ui/i18n';
 
 interface Props {
   video: RefObject<HTMLVideoElement | null>;
@@ -21,7 +22,7 @@ export function LightDisc({ video, look, progress, hidden, children }: Props) {
           class="disc-ring"
           viewBox="0 0 100 100"
           role="progressbar"
-          aria-label="Measurement progress"
+          aria-label={t('live.progress')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}

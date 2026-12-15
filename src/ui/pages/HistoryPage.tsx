@@ -4,9 +4,9 @@ import { datedName, saveFile } from '@services/saveFile';
 import type { MeasurementHistory } from '@state/measurementHistory';
 import { SignalLevel } from '@ui/components/SignalLevel';
 import { TrendChart } from '@ui/components/TrendChart';
-import { formatDateTime } from '@ui/lib/format';
+import { formatDateTime, t } from '@ui/i18n';
 import { historyCsv } from '@ui/lib/historyCsv';
-import { CONFIDENCE, CONFIDENCE_LEVEL, HISTORY_PROBLEM } from '@ui/lib/messages';
+import { CONFIDENCE_LEVEL } from '@ui/lib/messages';
 
 export function HistoryPage({ history }: { history: MeasurementHistory }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -16,23 +16,25 @@ export function HistoryPage({ history }: { history: MeasurementHistory }) {
   return (
     <main class="screen" data-screen="history">
       <nav>
-        <a href="#/">Back to measuring</a>
+        <a href="#/">{t('nav.back')}</a>
       </nav>
-      <h1>Your results</h1>
-      {problem && <p role="alert">{HISTORY_PROBLEM[problem]}</p>}
+      <h1>{t('nav.results')}</h1>
+      {problem && <p role="alert">{t(`history.problem.${problem}`)}</p>}
       {records.length === 0 ? (
-        <p>No results yet. Each measurement you finish appears here.</p>
+        <p>{t('history.empty')}</p>
       ) : (
         <>
           <TrendChart records={records} />
           <ul class="results">
             {records.map((r) => (
               <li key={r.id}>
-                <strong>{r.bpm} BPM</strong>
+                <strong>
+                  {r.bpm} {t('bpm')}
+                </strong>
                 <span>{formatDateTime(r.createdAt)}</span>
                 <SignalLevel
                   level={CONFIDENCE_LEVEL[r.confidence]}
-                  label={CONFIDENCE[r.confidence].title}
+                  label={t(`confidence.${r.confidence}.title`)}
                 />
               </li>
             ))}
@@ -42,23 +44,23 @@ export function HistoryPage({ history }: { history: MeasurementHistory }) {
               type="button"
               onClick={() => void saveFile(datedName('heart-rate', 'csv'), historyCsv(records))}
             >
-              Save as CSV file
+              {t('history.export')}
             </button>
             <button type="button" onClick={() => dialog.current?.showModal()}>
-              Delete all results
+              {t('history.delete')}
             </button>
           </div>
         </>
       )}
       <dialog ref={dialog} aria-labelledby="delete-title">
         <form method="dialog">
-          <h2 id="delete-title">Delete all results?</h2>
-          <p>They are stored only on this phone, so they cannot be brought back.</p>
+          <h2 id="delete-title">{t('history.delete.title')}</h2>
+          <p>{t('history.delete.text')}</p>
           <div class="actions">
             <button type="submit" class="primary" onClick={() => void history.deleteAll()}>
-              Delete all results
+              {t('history.delete')}
             </button>
-            <button type="submit">Keep them</button>
+            <button type="submit">{t('history.keep')}</button>
           </div>
         </form>
       </dialog>

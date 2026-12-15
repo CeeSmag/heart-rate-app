@@ -9,7 +9,9 @@ This repository is pre-configured for static HTTPS hosting on **Vercel** via [`v
 - **Build command:** `npm run build` (`tsc --noEmit && vite build`)
 - **Output directory:** `dist`
 - **Deployments:** production from `main`, a preview deployment for every Pull Request and every other branch (Vercel's default Git behaviour)
-- **Routing:** `/spike` serves the P1 technical spike page directly; all other routes fall back to `/index.html`. Real files in `dist` are always served first.
+- **Security headers:** a strict Content Security Policy (only files of the app itself, no inline scripts or styles, no connections to other servers), `Permissions-Policy` with only the camera, HSTS, `Referrer-Policy` and `X-Content-Type-Options`. An inline `<style>`, `style="…"` in HTML or a script from another site will therefore not work in production, although it does with `npm run dev`.
+- **Caching:** files in `/assets/` have a hash in their name and are cached for a year. Everything else is checked on every load. A missing file in `/assets/` gives a 404 and never the app's HTML.
+- **Routing:** `/spike` serves the P1 technical spike page directly; all other routes except `/assets/` fall back to `/index.html`. Real files in `dist` are always served first.
 
 ## Connecting the Repository to Vercel (One-Time Step)
 

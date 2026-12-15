@@ -9,9 +9,9 @@
   --text: #f3ebe7;
   --muted: #c2b2ae;
   --soft: #d3a196;
-  --clay-light: #b87f73;
-  --clay: #9c6157;
-  --clay-dark: #7f4c46;
+  --clay-light: #ae766a;
+  --clay: #92594f;
+  --clay-dark: #794842;
   --good: #a9c9b4;
   --fair: #dcc08f;
 
@@ -39,6 +39,10 @@ body {
 h1,
 p {
   margin: 0;
+}
+
+h1:focus {
+  outline: none; /* only focused by the app, so that screen readers read the new page */
 }
 
 h1 {
@@ -268,8 +272,43 @@ button:disabled {
 }
 
 nav a {
-  display: inline-block;
-  padding: 0.5rem 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+section {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.languages legend {
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.languages label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+input[type='radio'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--soft);
 }
 
 .trend {
@@ -406,7 +445,7 @@ h2 {
 }
 
 /* Phones with the browser bars showing: keep every button on the screen without scrolling. */
-@media (max-height: 740px) {
+@media (max-height: 790px) {
   :root {
     --space-3: 1rem;
     --disc: min(72vw, 34dvh);
