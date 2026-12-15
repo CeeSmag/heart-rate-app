@@ -15,7 +15,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "ci": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build",
+    "test:e2e": "playwright test",
+    "accuracy": "vitest run tests/accuracy --reporter=verbose",
+    "size": "node tools/checkSize.ts",
+    "lighthouse": "lhci autorun",
+    "ci": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build && npm run size",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -34,6 +38,8 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "^1.66.0",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.6",
     "@vitejs/plugin-basic-ssl": "^2.3.0",

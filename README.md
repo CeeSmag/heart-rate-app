@@ -47,7 +47,7 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 | P7 | User interface | 🟨 Built (phone check left) |
 | P8 | Saved results, history, export | ✅ Done |
 | P9 | Offline use, security, languages, accessibility | 🟨 Built (phone checks left) |
-| P10 | Test automation | ⬜ |
+| P10 | Test automation | 🟨 Built (new checks not yet required on `main`) |
 | P11 | Accuracy validation | ⬜ |
 | P12 | Release v1.0 | ⬜ |
 
@@ -64,7 +64,7 @@ Detailed tasks are in [TASKS.md](./TASKS.md).
 
 ## Running it
 
-Needs Node 20+.
+Needs Node 22.19 or newer.
 
 ```bash
 npm install
@@ -84,7 +84,11 @@ The dev server runs on `https://localhost:5173` with a self-signed certificate.
 | `npm run lint` | eslint, including the layer import rules |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | vitest with coverage |
-| `npm run ci` | everything CI runs |
+| `npm run test:e2e` | browser tests of a fresh build with a fake camera (uses `/usr/bin/chromium`, otherwise run `npx playwright install chromium` once) |
+| `npm run accuracy` | error in BPM for every recording |
+| `npm run size` | download size of the last build, limit 200 kB |
+| `npm run lighthouse` | Lighthouse scores of the last build, limit 90 |
+| `npm run ci` | everything the `quality` job of CI runs. CI also runs `test:e2e` and `lighthouse` |
 
 ## Folder layout
 

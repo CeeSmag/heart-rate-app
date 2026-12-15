@@ -1,9 +1,18 @@
-// Recordings -> RecordedFrameSource -> HrPipeline, with the error per file (T5.6).
+// Recordings -> RecordedFrameSource -> HrPipeline, with the error per file (T5.6, T10.5).
+// `npm run accuracy` prints the tables. An intended change of the algorithm that changes the
+// error needs a new value in baseline.json, together with a new ALGORITHM_VERSION.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ALGORITHM_VERSION } from '@core/config';
 import { HrPipeline } from '@core/pipeline/hrPipeline';
 import { parseSamplesCsv } from '@core/samplesCsv';
 import { RecordedFrameSource } from '@services/frameSource/RecordedFrameSource';
+import baseline from './baseline.json' with { type: 'json' };
+
+/** Requirement: mean absolute error at rest, in BPM. */
+const TARGET = 5;
+/** Allowed loss against the baseline before CI fails, in BPM. */
+const TOLERANCE = 0.5;
 
 interface Row {
   file: string;
@@ -55,7 +64,10 @@ describe('accuracy on recordings (T5.6)', () => {
     report('Synthetic dataset', rows);
     const clean = rows.filter((r) => !r.bad);
     expect(clean.filter((r) => r.bpm === null)).toEqual([]);
-    expect(average(errors(clean))).toBeLessThanOrEqual(5);
+    const mae = average(errors(clean));
+    expect(mae).toBeLessThanOrEqual(TARGET);
+    expect(mae, 'worse than the baseline').toBeLessThanOrEqual(baseline.mae + TOLERANCE);
+    expect(baseline.algorithmVersion, 'baseline.json is outdated').toBe(ALGORITHM_VERSION);
     for (const r of rows.filter((row) => row.bad)) {
       expect(r.bpm === null || r.confidence === 'low', r.file).toBe(true);
     }

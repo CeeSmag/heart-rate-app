@@ -20,8 +20,8 @@
 | P6 | State Machine & Controller | 7 | 13 | ✅ Done |
 | P7 | User Interface | 17 | 32.5 | 🟨 Built (left: the milestone check on a real phone) |
 | P8 | Storage, History, Export | 6 | 9 | ✅ Done |
-| P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe and Lighthouse run of T9.7, screen reader check T9.8) |
-| P10 | Test Automation & Perf | 8 | 16 | ⬜ Not started |
+| P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe run of T9.7, screen reader check T9.8) |
+| P10 | Test Automation & Perf | 8 | 16 | 🟨 Built (left: T10.8, make the new checks required on `main`) |
 | P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
 | P12 | Release | 7 | 7 | ⬜ Not started |
 | | **Total** | **126** | **≈ 224** | |
@@ -210,7 +210,7 @@
 - [x] **T9.5** `AboutPage`: how it works, privacy statement, version and algorithm version, medical disclaimer · P:M · Est:1.5 · Deps:T7.3
 - [x] **T9.6** Write `PRIVACY.md` (no data leaves the device; local storage only; how to delete it) · P:M · Est:1 · Deps:–
 - [ ] **T9.7** Accessibility audit with axe DevTools and Lighthouse; fix contrast, labels, focus order and touch targets · P:M · Est:2.5 · Deps:P7
-  - *Progress:* contrast, names of controls, focus order, headings and touch targets checked with Chromium on every screen in both languages, nothing open. axe and Lighthouse themselves were not run, T10.6 adds Lighthouse to CI.
+  - *Progress:* contrast, names of controls, focus order, headings and touch targets checked with Chromium on every screen in both languages, nothing open. Lighthouse gives 100 for accessibility on home, about, results and guide (T10.6). axe DevTools itself was not run.
 - [ ] **T9.8** Screen-reader pass (TalkBack): the result is announced and every control is labelled · P:S · Est:1 · Deps:T9.7
 - [x] **T9.9** Graceful degradation when the torch is unsupported (hint plus lower confidence) · P:M · Est:1.5 · Deps:T6.3, T7.10
 - [x] **T9.10** Unsupported-browser detection page (no `getUserMedia` / insecure context) · P:M · Est:1 · Deps:T4.3
@@ -219,14 +219,16 @@
 
 ## P10: Test Automation & Performance
 
-- [ ] **T10.1** Create video fixtures: generate `.y4m` clips (320×240, 30 fps) of a lit finger pulsing at a known HR, plus a clip where the finger is removed · P:M · Est:2 · Deps:–
-- [ ] **T10.2** Playwright setup with fake-camera Chromium flags · P:M · Est:2 · Deps:T0.2
-- [ ] **T10.3** E2E happy path: a measurement shows a BPM within ±5 of the fixture's reference · P:M · Est:2.5 · Deps:T10.1, T10.2, P7
-- [ ] **T10.4** E2E unhappy paths: permission denied, finger removed, cancel, no torch · P:M · Est:2.5 · Deps:T10.3
-- [ ] **T10.5** Accuracy regression job (`npm run accuracy`): dataset MAE ≤ baseline + 0.5 BPM, otherwise CI fails · P:M · Est:2 · Deps:T5.6
-- [ ] **T10.6** Lighthouse CI with budgets (≥ 90 in every category) · P:S · Est:1.5 · Deps:T0.10
-- [ ] **T10.7** Bundle size budget (< 200 KB gzipped) enforced in CI (`size-limit`) · P:S · Est:1 · Deps:T0.9
+- [x] **T10.1** Create video fixtures: generate `.y4m` clips (320×240, 30 fps) of a lit finger pulsing at a known HR, plus a clip where the finger is removed · P:M · Est:2 · Deps:–
+  - *Note:* `tests/e2e/support/videos.ts` generates them before each run, because the files are too big for Git. A third clip shows a finger without a pulse.
+- [x] **T10.2** Playwright setup with fake-camera Chromium flags · P:M · Est:2 · Deps:T0.2
+- [x] **T10.3** E2E happy path: a measurement shows a BPM within ±5 of the fixture's reference · P:M · Est:2.5 · Deps:T10.1, T10.2, P7
+- [x] **T10.4** E2E unhappy paths: permission denied, finger removed, cancel, no torch · P:M · Est:2.5 · Deps:T10.3
+- [x] **T10.5** Accuracy regression job (`npm run accuracy`): dataset MAE ≤ baseline + 0.5 BPM, otherwise CI fails · P:M · Est:2 · Deps:T5.6
+- [x] **T10.6** Lighthouse CI with budgets (≥ 90 in every category) · P:S · Est:1.5 · Deps:T0.10
+- [x] **T10.7** Bundle size budget (< 200 KB gzipped) enforced in CI (`tools/checkSize.ts`) · P:S · Est:1 · Deps:T0.9
 - [ ] **T10.8** Wire all of the above into the CI pipeline as required checks on `main` · P:M · Est:2.5 · Deps:T10.3–T10.7
+  - *Progress:* they run in CI for every push and pull request. Making `e2e` and `lighthouse` required is a setting of the GitHub repository and still open.
 
 ---
 

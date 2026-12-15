@@ -28,3 +28,8 @@ datasets/raw/
 *.y4m
 
 .vercel/
+
+# test output
+test-results/
+playwright-report/
+.lighthouseci/

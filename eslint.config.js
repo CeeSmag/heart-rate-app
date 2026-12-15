@@ -16,7 +16,17 @@ const browserGlobals = ['window', 'document', 'navigator', 'location', 'localSto
 );
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'node_modules', 'research', 'datasets'] },
+  {
+    ignores: [
+      'dist',
+      'coverage',
+      'node_modules',
+      'research',
+      'datasets',
+      'test-results',
+      'playwright-report',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
