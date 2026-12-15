@@ -31,5 +31,12 @@ export const defaultConfig = {
   ui: { waveformSec: 5, maxSessionSec: 60 },
 } as const;
 
-export type AppConfig = typeof defaultConfig;
+/** Same shape as `defaultConfig`, but any value is allowed (for tests and debug overrides). */
+type Widen<T> = T extends number
+  ? number
+  : T extends string
+    ? string
+    : { readonly [K in keyof T]: Widen<T[K]> };
+
+export type AppConfig = Widen<typeof defaultConfig>;
 export type FingerConfig = AppConfig['finger'];

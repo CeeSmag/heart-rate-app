@@ -343,20 +343,19 @@ In debug mode, the config can be overridden with URL params (e.g. `?debug=1&wind
 export type ToWorker =
   | { type: 'init'; config: AppConfig }
   | { type: 'samples'; batch: FrameSample[] }      // batched every ~100 ms to reduce overhead
-  | { type: 'finalize' }
-  | { type: 'reset' };
+  | { type: 'finalize' };
 
 export type FromWorker =
-  | { type: 'ready'; algorithmVersion: string }
-  | { type: 'update'; finger: FingerStatus; fps: number; waveform: Float32Array; latest?: HrEstimate } // waveform is transferred
-  | { type: 'result'; result: MeasurementResult | null; reason?: 'low-quality' | 'insufficient-data' }
+  | { type: 'update'; update: PipelineUpdate }     // finger, fps, latest estimate and waveform (transferred)
+  | { type: 'outcome'; outcome: MeasurementOutcome } // a result, or 'low-quality' | 'insufficient-data'
   | { type: 'error'; message: string };
 ```
 
+- **One worker per measurement:** there is no reset message. A new measurement creates a new `DspClient`, so no late answer can leak into it.
 - **Batching:** the main thread collects samples and posts them every 100 ms (about 3 frames).
 - **Transferables:** the `waveform` Float32Array buffer is transferred, not copied.
 - `dspClient.ts` wraps the worker in a typed, promise- and event-based API, so the controller never touches `postMessage` directly.
-- **Fallback:** if Workers are unavailable, `dspClient` runs `HrPipeline` inline. This works because the pipeline is pure TS.
+- **Fallback:** if Workers are unavailable, `dspClient` runs the same message handler (`workers/dspHandler.ts`) on the main thread. This works because the pipeline is pure TS.
 
 ---
 
@@ -369,13 +368,15 @@ A hand-written finite state machine (FSM) with no library: a pure `transition(st
 | `idle` | – | `START` → `requesting` |
 | `requesting` | open camera, torch on, wake lock, init worker | `READY` → `waitingFinger`; `FAIL(err)` → `error` |
 | `waitingFinger` | show "Cover camera **and** flash" | `FINGER_ON` → `calibrating`; `CANCEL` → `stopping`; `TIMEOUT(30 s)` → `error` |
-| `calibrating` | start a 3 s countdown, reset the pipeline | `FINGER_OFF` → `waitingFinger`; `CALIBRATED` → `measuring` |
+| `calibrating` | start a 3 s countdown | `FINGER_OFF` → `waitingFinger`; `CALIBRATED` → `measuring` |
 | `measuring` | progress ring (20 s), live HR | `FINGER_OFF` → `waitingFinger` (progress reset); `DONE` → `finalizing`; `CANCEL` → `stopping` |
 | `finalizing` | worker `finalize` | `RESULT_OK` → `result`; `RESULT_FAIL` → `retry` |
 | `result` | stop camera/torch, save record | `AGAIN` → `requesting`; `CLOSE` → `idle` |
 | `retry` | stop camera/torch, show tips | `AGAIN` → `requesting`; `CLOSE` → `idle` |
 | `error` | stop everything, show mapped message | `DISMISS` → `idle` |
 | `stopping` | stop camera/torch/wake lock | `STOPPED` → `idle` |
+
+**Pipeline and finger:** `HrPipeline` skips the calibration period and starts over by itself when the finger is lifted. The controller only follows the finger status and must not reset the pipeline when the finger appears: that would also reset the finger detector and send the state machine back to `waitingFinger`.
 
 **Global guards:** `visibilitychange: hidden` → `CANCEL`; `pagehide` → stop everything right away; a session longer than `maxSessionSec` → `DONE`.
 
@@ -415,9 +416,11 @@ async function setTorch(track, on: boolean): Promise<'on' | 'off' | 'unsupported
 
 **Frame loop (`CameraFrameSource`):**
 - Use `video.requestVideoFrameCallback((now, meta) => …)` with `meta.mediaTime * 1000` as `t`; fall back to `requestAnimationFrame` + `performance.now()`.
+- iPhones (WebKit) leave `mediaTime` at 0 for camera streams, so use `meta.captureTime` there, or `now` if that is missing too. One clock is picked per session.
+- WebKit may also stop delivering frames when the `<video>` is hidden or off-screen. Keep it visible on the measure page until this is checked on an iPhone.
 - Draw onto the 64×64 canvas with `ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 64, 64)`, then `getImageData`, then `reduceRoi`.
 - The canvas context is created with `{ willReadFrequently: true }`.
-- Ignore frames whose `mediaTime` equals the previous one (duplicates).
+- Ignore frames whose time has not advanced (duplicates).
 
 **Cleanup contract:** `stop()` turns the torch off, calls `track.stop()` on all tracks, clears `video.srcObject`, and cancels the frame callback. It is **idempotent** and is always called in `finally`.
 
@@ -447,7 +450,7 @@ flowchart LR
 | Step | Time | Why then |
 |---|---|---|
 | Recorder on the debug page (T4.13, T4.14) | After the phone check (T4.10), before P5 | Needs only a working camera. The raw signal is what matters: every later algorithm version can be run on old recordings, so starting early loses nothing |
-| ≥ 20 sessions with an oximeter (T2.3) | Right after, before T5.6 | P5 is then tested on real fingers, not only on synthetic signals |
+| ≥ 20 sessions with an oximeter (T2.3) | With P11, before tuning (T11.5) | The recordings are for improving the algorithm, which is done once the app is complete |
 | Record every measurement (T6.7) | With the controller, before the UI | Normal use while building P7–P10 then adds data without extra work |
 | Confirm it is absent from the release (T12.4) | P12 | The public app keeps its promise that nothing is uploaded |
 
@@ -620,11 +623,11 @@ Assumes one developer working part-time (about 15–20 h/week). Halve it for ful
 | 1 | P0, P1 | Skeleton deployed; spike on phones; go/no-go |
 | 2 | P2 | Data recorded; Python reference working |
 | 3–4 | P3, P4 (parallel) | DSP library + vision/sources tested |
-| 5 | P4 recorder (T4.13–T4.14), T2.3, P5 | Real recordings collected; end-to-end estimate from recordings and live camera |
+| 5 | P4 recorder (T4.13–T4.14), P5 | End-to-end estimate from recordings and live camera |
 | 6 | P6, P7 | MVP usable on a phone (**internal demo**) |
 | 7 | P8, P9 | History, PWA, a11y, i18n |
 | 8 | P10 | CI fully gated (E2E, accuracy, Lighthouse) |
-| 9 | P11 | Validation study and tuning |
+| 9 | T2.3, P11 | Real recordings, validation study and tuning |
 | 10 | P12 | **v1.0.0 release** |
 
 ---

@@ -24,7 +24,7 @@ This matrix records real-phone test results from the P1 technical spike (`/spike
 |---|---|---|---|---|---|---|---|---|---|---|
 | *Android Phone 1 (TBD)* | Android 13+ | Chrome ≥ 120 | Pending | Pending | Pending | Pending | Pending | Pending | ⬜ Pending hardware test | Primary target |
 | *Android Phone 2 (TBD)* | Android 13+ | Chrome / Samsung Internet | Pending | Pending | Pending | Pending | Pending | Pending | ⬜ Pending hardware test | Multi-lens check |
-| *iPhone (TBD, optional)* | iOS 17/18 | Safari | Pending (expected ❌) | N/A | Pending | Pending | Pending (ambient light) | Pending | ⬜ Pending hardware test | Secondary target (no-torch fallback) |
+| iPhone with triple camera | iOS 18.7 | Firefox 162 (WebKit) | ✅ Yes | Back Triple Camera | rVFC | 30.0 | ✅ Yes (80 BPM, SQI 0.91) | Saved by the development recorder | ✅ Works | 2026-12-15, tested with `/?debug=1`. `mediaTime` stays 0 for camera streams, so frames are timed by `captureTime` |
 
 ## Known Browser API Baseline (Pre-Test Reference)
 

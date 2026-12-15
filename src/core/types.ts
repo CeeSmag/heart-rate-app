@@ -48,6 +48,9 @@ export interface MeasurementResult {
   algorithmVersion: string;
 }
 
+export type MeasurementOutcome =
+  { result: MeasurementResult } | { result: null; reason: 'low-quality' | 'insufficient-data' };
+
 /** Abstraction that lets the pipeline run from a camera, a recording or a generator. */
 export interface FrameSource {
   readonly kind: 'camera' | 'recorded' | 'synthetic';

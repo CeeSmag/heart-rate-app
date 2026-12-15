@@ -1,11 +1,7 @@
 // Finger-on-lens rules and debouncing (T4.2, IMPLEMENTATION_PLAN.md §5.1 step 2).
-import { defaultConfig } from '../config';
+import { defaultConfig, type FingerConfig } from '../config';
 import type { FingerStatus } from '../types';
 import type { RoiStats } from './roi';
-
-export type FingerConfig = {
-  readonly [K in keyof typeof defaultConfig.finger]: number;
-};
 
 /**
  * Classify a single frame. Colour is checked before saturation, so a bright white scene reads as

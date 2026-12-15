@@ -13,10 +13,10 @@
 |---|---|---|---|---|
 | P0 | Repo & Tooling | 10 | 9 | 🟨 Repo ready (T0.10 Vercel project link left) |
 | P1 | Technical Spike | 8 | 11 | 🟨 Code & ADRs done (T1.7 physical phone test left) |
-| P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings left) |
+| P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings moved to P11) |
 | P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
-| P4 | Vision & Frame Sources | 14 | 25 | 🟨 Camera code done (left: T4.10 phone check, T4.13–T4.14 data recorder, optional T4.11–T4.12) |
-| P5 | Pipeline & Worker | 8 | 17 | ⬜ Not started |
+| P4 | Vision & Frame Sources | 14 | 25 | 🟨 Done on one iPhone (left: T4.10 on two more phones, optional T4.11–T4.12) |
+| P5 | Pipeline & Worker | 8 | 17 | 🟨 Code done (T5.8 performance check on a phone left) |
 | P6 | State Machine & Controller | 7 | 13 | ⬜ Not started |
 | P7 | User Interface | 14 | 26.5 | ⬜ Not started |
 | P8 | Storage, History, Export | 6 | 9 | ⬜ Not started |
@@ -73,7 +73,7 @@
 - [x] **T2.1** Write `docs/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
 - [x] **T2.2** Set up the Python environment: `research/requirements.txt`, venv, Jupyter · P:M · Est:0.5 · Deps:T0.7
 - [ ] **T2.3** Record ≥ 20 sessions of 30 s with the development recorder (T4.14) while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/raw/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T2.1, T4.14
-  - *When:* right after T4.14 and before T5.6, so the pipeline is tested on real signals from the start.
+  - *When:* together with P11, before T11.5. The recordings are used to improve the algorithm once the app is complete. T6.7 saves every measurement until then.
   - *Include:* rest and post-exercise; at least 2 devices; deliberately bad sessions (motion, pressure) labelled as such.
   - *Progress:* 24 deterministic synthetic pilot sessions (`datasets/synthetic/*.csv`, 18 clean + 6 bad) and `datasets/index.csv` generated via `research/generate_synthetic_dataset.py` so P2 notebooks & golden tests run end-to-end; real human + pulse oximeter recordings in `datasets/raw/` remain to be collected on physical hardware.
 - [x] **T2.4** `notebooks/01_explore.ipynb`: plot raw signals, FPS jitter and spectra; note any artefacts · P:M · Est:2 · Deps:T2.3
@@ -124,27 +124,30 @@
 - [x] **T4.9** `services/wakeLock.service.ts`: Screen Wake Lock with silent fallback · P:S · Est:0.5 · Deps:–
 - [ ] **T4.10** Manual check on 3 phones: the debug page shows live samples and the finger status flips correctly · P:M · Est:3 · Deps:T4.6
   - *How:* open `/?debug=1` on the phone, tap **Start camera**, then cover and uncover the lens.
+  - *Progress:* on an iPhone the camera and torch work. Only the first frame was read, because WebKit leaves `mediaTime` at 0 for camera streams; fixed and confirmed on the phone. Two more phones are left.
 - [ ] **T4.11** *(optional)* HSI finger detection: convert the ROI mean colour to HSI and threshold hue/saturation/intensity (G&W Ch. 6); compare with the R/G rule on the dataset · P:C · Est:1.5 · Deps:T4.2, T2.3
 - [ ] **T4.12** *(optional)* Otsu threshold on the ROI red-channel histogram as a finger-coverage measure (G&W Ch. 10); compare with the fixed `minRed` rule · P:C · Est:1.5 · Deps:T4.1, T2.3
-- [ ] **T4.13** Development recorder, server side: a Vite plugin that runs only with `npm run dev` and saves each recording sent by a phone on the same Wi-Fi to `datasets/raw/` (signal CSV + metadata) (Implementation Plan §9.1) · P:M · Est:2 · Deps:T4.7
+- [x] **T4.13** Development recorder, server side: a Vite plugin that runs only with `npm run dev` and saves each recording sent by a phone on the same Wi-Fi to `datasets/raw/` (signal CSV + metadata) (Implementation Plan §9.1) · P:M · Est:2 · Deps:T4.7
   - *Done when:* invalid or oversized requests are rejected, and the production build contains no recorder code.
-- [ ] **T4.14** Development recorder, phone side: the debug page saves **every** camera session of 10 s or more by itself when it stops, then offers optional fields for the oximeter reading and the condition · P:M · Est:2 · Deps:T4.10, T4.13
+- [x] **T4.14** Development recorder, phone side: the debug page saves **every** camera session of 10 s or more by itself when it stops, then offers optional fields for the oximeter reading and the condition · P:M · Est:2 · Deps:T4.10, T4.13
   - *Done when:* a session on a real phone shows up in `datasets/raw/` without tapping "save"; `datasets/README.md` and `docs/validation-protocol.md` describe the new procedure.
+  - *Progress:* confirmed on an iPhone on 2026-12-15 (32 s at 30 fps).
 
 ---
 
 ## P5: Pipeline & Web Worker
 
-- [ ] **T5.1** `core/pipeline/hrPipeline.ts`: `push(sample)`, buffering, finger gating, calibration skip, a 10 s window every 1 s hop, per-window estimate (Implementation Plan §5 steps 3–13) · P:M · Est:4 · Deps:P3, T4.2
-- [ ] **T5.2** `HrPipeline.finalize()`: acceptance filter, median, confidence classification (steps 14–15) · P:M · Est:1.5 · Deps:T5.1
-- [ ] **T5.3** `workers/protocol.ts`: `ToWorker` / `FromWorker` discriminated unions · P:M · Est:0.5 · Deps:T3.1
-- [ ] **T5.4** `workers/dsp.worker.ts`: message handling, transferable waveform, error reporting · P:M · Est:2 · Deps:T5.1, T5.3
-- [ ] **T5.5** `services/dspClient.ts`: typed wrapper with sample batching (100 ms), event callbacks, and an inline fallback if there is no Worker · P:M · Est:2.5 · Deps:T5.4
-- [ ] **T5.6** Integration test: `RecordedFrameSource` → `HrPipeline` across `datasets/` prints MAE per file and overall · P:M · Est:2.5 · Deps:T4.7, T5.2, T2.3
+- [x] **T5.1** `core/pipeline/hrPipeline.ts`: `push(sample)`, buffering, finger gating, calibration skip, a 10 s window every 1 s hop, per-window estimate (Implementation Plan §5 steps 3–13) · P:M · Est:4 · Deps:P3, T4.2
+- [x] **T5.2** `HrPipeline.finalize()`: acceptance filter, median, confidence classification (steps 14–15) · P:M · Est:1.5 · Deps:T5.1
+- [x] **T5.3** `workers/protocol.ts`: `ToWorker` / `FromWorker` discriminated unions · P:M · Est:0.5 · Deps:T3.1
+- [x] **T5.4** `workers/dsp.worker.ts`: message handling, transferable waveform, error reporting · P:M · Est:2 · Deps:T5.1, T5.3
+- [x] **T5.5** `services/dspClient.ts`: typed wrapper with sample batching (100 ms), event callbacks, and an inline fallback if there is no Worker · P:M · Est:2.5 · Deps:T5.4
+- [x] **T5.6** Integration test: `RecordedFrameSource` → `HrPipeline` across `datasets/` prints MAE per file and overall · P:M · Est:2.5 · Deps:T4.7, T5.2
   - *Real recordings:* also run on `datasets/raw/index.csv` when it exists, reported separately from the synthetic set. CI skips it, because raw recordings are not in Git.
   - *Done when:* overall MAE ≤ 5 BPM on clean sessions, and bad sessions return `null` or `low` confidence.
-- [ ] **T5.7** Robustness tests: 20% dropped frames, an FPS drop to 12 (window aborted), finger lost mid-window (buffer reset) · P:M · Est:2 · Deps:T5.1
+- [x] **T5.7** Robustness tests: 20% dropped frames, an FPS drop to 12 (window aborted), finger lost mid-window (buffer reset) · P:M · Est:2 · Deps:T5.1
 - [ ] **T5.8** Performance check: in a DevTools profile on a mid-range phone, no main-thread task over 16 ms during measurement · P:S · Est:2 · Deps:T5.5, T4.6
+  - *Progress:* on a desktop, processing costs 0.1 ms per batch on average and 1.2 ms at worst.
 
 ---
 
@@ -209,7 +212,7 @@
 
 ## P10: Test Automation & Performance
 
-- [ ] **T10.1** Create video fixtures: record finger clips, convert them with ffmpeg to `.y4m` (320×240, 30 fps), and record the reference HR · P:M · Est:2 · Deps:T2.3
+- [ ] **T10.1** Create video fixtures: generate `.y4m` clips (320×240, 30 fps) of a lit finger pulsing at a known HR, plus a clip where the finger is removed · P:M · Est:2 · Deps:–
 - [ ] **T10.2** Playwright setup with fake-camera Chromium flags · P:M · Est:2 · Deps:T0.2
 - [ ] **T10.3** E2E happy path: a measurement shows a BPM within ±5 of the fixture's reference · P:M · Est:2.5 · Deps:T10.1, T10.2, P7
 - [ ] **T10.4** E2E unhappy paths: permission denied, finger removed, cancel, no torch · P:M · Est:2.5 · Deps:T10.3

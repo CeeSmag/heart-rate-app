@@ -1,75 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { defaultConfig } from '@core/config';
-import {
-  applyFrequencyFilter,
-  butterworthBandpassH,
-  computeQuality,
-  detrendMovingAverage,
-  dominantFrequency,
-  findPeaks,
-  generateSyntheticPpg,
-  hrFromPeaks,
-  mean,
-  median,
-  normalizeSignal,
-  powerSpectrum,
-  refinePeaks,
-  resampleUniform,
-  std,
-} from '@core/dsp/index';
-
-function estimateWindow(
-  t: Float64Array,
-  r: Float64Array,
-  clip: Float64Array,
-): { bpm: number; bpmFft: number; sqi: number } {
-  const cfg = defaultConfig;
-  const resampled = resampleUniform(t, r, cfg.signal.resampleHz);
-  const normalized = normalizeSignal(resampled.x);
-  const detrended = detrendMovingAverage(
-    normalized,
-    Math.round(cfg.signal.detrendSec * cfg.signal.resampleHz),
-  );
-  const filtered = applyFrequencyFilter(
-    detrended,
-    cfg.signal.resampleHz,
-    (f) => butterworthBandpassH(f, cfg.bandpass.lowHz, cfg.bandpass.highHz, cfg.bandpass.order),
-    Math.round(cfg.bandpass.padSec * cfg.signal.resampleHz),
-  );
-  const { f, p } = powerSpectrum(filtered, cfg.signal.resampleHz, cfg.spectrum.nfft);
-  const dom = dominantFrequency(
-    f,
-    p,
-    cfg.bandpass.lowHz,
-    cfg.bandpass.highHz,
-    cfg.spectrum.harmonicRatio,
-  );
-  const bpmFft = dom.hz * 60;
-  const peaks = findPeaks(filtered, {
-    minDistance: Math.round(cfg.peaks.minDistanceSec * cfg.signal.resampleHz),
-    minProminence: cfg.peaks.minProminenceStd * std(filtered),
-  });
-  const bpmPeaks = hrFromPeaks(
-    refinePeaks(filtered, peaks),
-    cfg.signal.resampleHz,
-    cfg.peaks.minPeaks,
-  );
-  const quality = computeQuality({
-    f,
-    p,
-    dominantHz: dom.hz,
-    bpmFft,
-    bpmPeaks,
-    rawNormalized: normalized,
-    meanClipRatio: mean(clip),
-  });
-  const bpm =
-    bpmPeaks === null || Math.abs(bpmFft - bpmPeaks) > cfg.fusion.maxDisagreementBpm
-      ? bpmFft
-      : 0.5 * (bpmFft + bpmPeaks);
-  return { bpm, bpmFft, sqi: quality.sqi };
-}
+import { generateSyntheticPpg, median } from '@core/dsp/index';
+import { analyzeWindow } from '@core/pipeline/analyzeWindow';
 
 function estimateSessionMedian(
   t: Float64Array,
@@ -90,8 +23,8 @@ function estimateSessionMedian(
     let hi = lo;
     while (hi < t.length && (t[hi] ?? 0) <= winEnd) hi++;
     if (hi - lo >= 16) {
-      const est = estimateWindow(t.subarray(lo, hi), r.subarray(lo, hi), clip.subarray(lo, hi));
-      if (est.sqi >= cfg.quality.accept) {
+      const est = analyzeWindow(t.slice(lo, hi), r.slice(lo, hi), clip.slice(lo, hi));
+      if (est && est.quality.sqi >= cfg.quality.accept) {
         accepted.push(est.bpm);
       }
     }
@@ -117,9 +50,9 @@ describe('Property-based DSP tests with fast-check (T3.14)', () => {
             driftPerSec: 0.2,
             seed,
           });
-          const { bpmFft, sqi } = estimateWindow(syn.t, syn.r, syn.clipRatio);
-          expect(Math.abs(bpmFft - hrBpm)).toBeLessThanOrEqual(3.0);
-          expect(sqi).toBeGreaterThanOrEqual(0.5);
+          const est = analyzeWindow(syn.t, syn.r, syn.clipRatio);
+          expect(Math.abs((est?.bpmFft ?? 0) - hrBpm)).toBeLessThanOrEqual(3.0);
+          expect(est?.quality.sqi).toBeGreaterThanOrEqual(0.5);
         },
       ),
       { numRuns: 50 },

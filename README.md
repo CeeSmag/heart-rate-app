@@ -41,8 +41,8 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 | P1 | Camera + flash test on real phones | 🟨 Spike & ADRs done (physical phone tests left) |
 | P2 | Record data, Python reference version | 🟨 Python DSP, notebooks & synthetic pilot done (real recordings left) |
 | P3 | Signal processing library (TypeScript) | ✅ Done (99% DSP coverage, golden & property tests passing) |
-| P4 | Frame processing, finger detection | 🟨 Code done (phone check left) |
-| P5 | Full pipeline in a Web Worker | ⬜ |
+| P4 | Frame processing, finger detection | 🟨 Done on iPhone (two more phones left) |
+| P5 | Full pipeline in a Web Worker | 🟨 Code done (phone performance check left) |
 | P6 | Measurement state machine | ⬜ |
 | P7 | User interface | ⬜ |
 | P8–P10 | History, PWA, accessibility, test automation | ⬜ |
