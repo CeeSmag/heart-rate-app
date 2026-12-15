@@ -24,6 +24,8 @@ __pycache__/
 
 # raw recordings stay out of git (consent / privacy), see datasets/README later
 datasets/raw/
+# public datasets, see datasets/README.md for where they come from
+datasets/public/
 *.mp4
 *.y4m
 

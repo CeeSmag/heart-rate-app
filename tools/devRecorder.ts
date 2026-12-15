@@ -13,7 +13,8 @@ export const RECORDINGS_PATH = '/__dev/recordings';
 
 const COLUMNS = ['t', 'r', 'g', 'b', 'rStd', 'clipRatio'] as const;
 const CONDITIONS = ['', 'rest', 'post-exercise', 'bad-motion', 'bad-pressure'];
-const REFERENCES = ['', 'oximeter', 'watch', 'counted'];
+const REFERENCES = ['', 'oximeter', 'blood-pressure-monitor', 'chest-strap', 'watch', 'counted'];
+const SKIN_TONES = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 const ENDS = ['result', 'retry', 'error', 'cancelled'] as const;
 const MAX_BODY_BYTES = 10_000_000;
 
@@ -23,6 +24,8 @@ interface Labels {
   refBpm: number | null;
   refDevice: string;
   condition: string;
+  person: number | null;
+  skinTone: string;
 }
 
 interface Metadata extends Labels {
@@ -65,7 +68,13 @@ function parseLabels(v: Json): Labels {
   const refDevice = text(v.refDevice);
   if (!CONDITIONS.includes(condition)) throw new BadRequest('unknown condition');
   if (!REFERENCES.includes(refDevice)) throw new BadRequest('unknown refDevice');
-  return { refBpm, refDevice, condition };
+  const person = v.person ?? null;
+  if (person !== null && !(Number.isInteger(person) && Number(person) >= 1)) {
+    throw new BadRequest('person must be a number from 1');
+  }
+  const skinTone = text(v.skinTone);
+  if (!SKIN_TONES.includes(skinTone)) throw new BadRequest('unknown skinTone');
+  return { refBpm, refDevice, condition, person: person as number | null, skinTone };
 }
 
 function parseAppResult(v: unknown): AppResult {
@@ -114,7 +123,15 @@ async function writeMetadata(dir: string, meta: Metadata): Promise<void> {
       const m = JSON.parse(await readFile(join(dir, name), 'utf8')) as Metadata;
       const quality = m.condition && (m.condition.startsWith('bad-') ? 'bad' : 'clean');
       const device = `${/iPhone|iPad|Android/.exec(m.userAgent)?.[0] ?? 'desktop'} ${m.camera}`;
-      const cells = [`raw/${m.id}.csv`, m.refBpm ?? '', device, m.condition, '', quality, 'real'];
+      const cells = [
+        `raw/${m.id}.csv`,
+        m.refBpm ?? '',
+        device,
+        m.condition,
+        m.skinTone ?? '',
+        quality,
+        'real',
+      ];
       return cells
         .map((c) =>
           String(c)

@@ -449,7 +449,7 @@ flowchart LR
     Tune --> Phone
 ```
 
-**Saved per session:** the `FrameSample` CSV (`t,r,g,b,rStd,clipRatio`), browser and camera label, torch state, FPS, date, `algorithmVersion`, and, if entered, the oximeter reading and the condition. Also how the session ended, with the app's own BPM, confidence and SQI. Never video, images or names.
+**Saved per session:** the `FrameSample` CSV (`t,r,g,b,rStd,clipRatio`), browser and camera label, torch state, FPS, date, `algorithmVersion`, and, if entered, the reference heart rate and its device, the condition, a person number and the skin type. Also how the session ended, with the app's own BPM, confidence and SQI. Never video, images or names.
 
 **When it is built:**
 
@@ -464,7 +464,7 @@ flowchart LR
 - Only recordings with an oximeter reading can measure accuracy. The others help with finger detection, noise and rejecting bad signals.
 - Real recordings are indexed in `datasets/raw/index.csv` (same columns as `datasets/index.csv`). The committed index must not point to files that exist on one computer only.
 - Keep some sessions aside as a test set that is never used for tuning, as in T11.5.
-- Anyone else who uses the test phone must agree first (`docs/validation-protocol.md` §5).
+- Anyone else who uses the test phone must agree first (`docs/validation-protocol.md` §3).
 - The development computer's firewall must allow TCP port 5173 from the local network.
 
 Collecting data from the released app is a separate decision. It would need opt-in consent, a backend and a change to ADR-001 (see Q6).

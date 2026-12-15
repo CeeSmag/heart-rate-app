@@ -22,9 +22,9 @@
 | P8 | Storage, History, Export | 6 | 9 | ✅ Done |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe run of T9.7, screen reader check T9.8) |
 | P10 | Test Automation & Perf | 8 | 16 | ✅ Done |
-| P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
+| P11 | Validation & Tuning | 9 | 25 | 🟨 Started (study prepared, calculation tested on public recordings, own recordings left) |
 | P12 | Release | 7 | 7 | ⬜ Not started |
-| | **Total** | **126** | **≈ 224** | |
+| | **Total** | **127** | **≈ 227** | |
 
 > **Textbook basis:** the processing methods follow Gonzalez & Woods, *Digital Image Processing*, 4th ed. (G&W). See Implementation Plan §5.1 for the chapter of each step.
 
@@ -234,13 +234,17 @@
 
 ## P11: Validation Study & Tuning
 
-- [ ] **T11.1** Finalise `docs/validation-protocol.md`: participants (≥ 20, Fitzpatrick I–VI), conditions, consent form, data handling · P:M · Est:2 · Deps:T2.1
+- [x] **T11.1** Finalise `docs/validation-protocol.md`: participants (≥ 20, Fitzpatrick I–VI), conditions, consent form, data handling · P:M · Est:2 · Deps:T2.1
+  - *Note:* with `docs/consent-form.md` in English and Turkish, still to be checked by the teacher or ethics board (T11.2). Own recordings of the developer may start before that.
 - [ ] **T11.2** Get ethics approval if this is an academic project · P:M · Est:2 · Deps:T11.1
 - [ ] **T11.3** Run the study: 3 × 30 s per participant per condition, recording app and reference values (app in debug mode, saving raw CSV) · P:M · Est:8 · Deps:T11.2, P9
 - [ ] **T11.4** `notebooks/03_bland_altman.ipynb`: MAE, RMSE, MAPE, Pearson r, Bland–Altman plot, failure rate, breakdown per device and skin tone · P:M · Est:3 · Deps:T11.3
+  - *Progress:* ready and tested on simulated recordings, run it with `npm run validation`. Left: the real recordings.
 - [ ] **T11.5** Tune parameters on a **training split** and evaluate on a held-out **test split** (to avoid overfitting) · P:M · Est:3 · Deps:T11.4
 - [ ] **T11.6** Update `config.ts`, bump `ALGORITHM_VERSION`, refresh the golden fixtures and regression baseline · P:M · Est:1.5 · Deps:T11.5
 - [ ] **T11.7** Write `docs/validation-report.md`: dataset, results, plots, limitations, fairness findings · P:M · Est:2 · Deps:T11.5
+- [x] **T11.9** Test the calculation on public phone camera recordings with a reference heart rate (`npm run accuracy:public`, `docs/public-data-results.md`) · P:S · Est:3 · Deps:T5.6
+  - *Found, for T11.5:* heart rates around 40 BPM are shown doubled with high confidence, 44 to 48 BPM often give no result, and single parts with a bad signal are not rejected reliably enough.
 - [ ] **T11.8** Usability test with ≥ 5 first-time users; log issues and fix the top 3 · P:S · Est:0.5+ · Deps:P7
 
 ---

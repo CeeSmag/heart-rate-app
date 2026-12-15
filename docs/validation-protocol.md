@@ -1,49 +1,95 @@
-# Pilot Validation Protocol (T2.1)
+# Validation Protocol (T2.1, T11.1)
 
-> **Version:** 0.1 (Pilot — Phase 2 Data Collection)
-> **Scope:** Educational / wellness algorithm prototyping and parameter tuning. Not a clinical trial.
+> **Version:** 1.0, written before the first study recording. Changes after that are listed in §10.
+> **Scope:** student and wellness project. Not a clinical trial, and the app is not a medical device.
 
-## 1. Purpose
+## 1. Question
 
-Collect a small, labelled pilot dataset (≥ 20 full measurements, about 24 s each) using the development recorder (`/?debug=1`) alongside a simultaneous reference heart-rate monitor so that the algorithm can be checked and tuned on real signals (T2.3, done together with P11).
+How well does the heart rate shown by the app agree with a reference device measured at the same time?
 
-## 2. Reference Device
+**Main goal:** mean absolute error (MAE) **at rest ≤ 5 BPM**. Everything else is reported, but is not a pass or fail criterion.
 
-- **Primary reference:** Fingertip pulse oximeter (e.g., standard SpO₂/PR meter) worn on the **contralateral** hand (index or middle finger).
-- **Alternative reference:** Chest-strap ECG (e.g., Polar H10) paired via BLE.
-- Record the stable reference BPM displayed during the second half of the measurement (or the average of readings taken at `t = 10 s, 15 s, 20 s`).
+## 2. Stages
 
-## 3. Recording Conditions
+| Stage | Who | Purpose | May start |
+|---|---|---|---|
+| **A. Own recordings** | The developer only (person 1) | Try the procedure, find big mistakes | Now |
+| **B. Study** | Volunteers, ≥ 20 if possible, skin types I to VI | Accuracy for other people, tuning, final test | After the approval of §3 |
 
-Target at least **20 sessions** (one full measurement each) spanning:
+Stage A says nothing about other people, and its recordings must not be presented as if it did.
 
-| Condition | Target Share | Description |
+## 3. Approval and Consent
+
+- **Course or university project:** show this protocol and the [consent form](./consent-form.md) to the teacher or the ethics board, and wait for a yes **before recording anyone else** (T11.2).
+- Every volunteer reads and signs the consent form first. Heart rate is health data.
+- Volunteers are 18 or older. Nobody is persuaded, and everybody can stop at any time without a reason.
+
+## 4. Reference Devices
+
+| Device | Use for | Accuracy it claims | How to read it |
+|---|---|---|---|
+| Fingertip pulse oximeter | Rest and after exercise | About ±2 BPM or 2% | Average of the values at about 10, 15 and 20 s of the measurement |
+| Upper arm blood pressure monitor (OMRON M2 Basic) | **Rest only** | ±5% (check "Technical data" in its manual) | The one **pulse** value it shows at the end |
+| Chest strap | Rest and after exercise | Best of the three | As for the oximeter |
+
+- The blood pressure monitor shows one value for the whole measurement. After exercise the heart rate falls quickly, so that value cannot be compared.
+- With an error of up to 5% of its own, it can show that the app is roughly right. It cannot show differences of 1 or 2 BPM. Use an oximeter or chest strap for the study if possible.
+- The reference is always on the **other** arm or hand than the one on the phone. A cuff stops the blood flow in its arm for a moment, which would destroy the signal of the app.
+- Use the cuff only on people who are allowed to have their blood pressure taken on that arm, and follow the manual of the device.
+
+## 5. Recordings per Person
+
+| Situation | How many | Reference | Who |
+|---|---|---|---|
+| At rest, after sitting quietly for 5 min | 3, a few minutes apart | Any of §4 | Everybody |
+| After exercise (1 min of brisk walking or stairs) | 3 | Oximeter or chest strap only | Only people who feel well and want to |
+| Moving on purpose | 3 in total | Not needed | Person 1 |
+| Pressing too hard on purpose | 2 in total | Not needed | Person 1 |
+
+Use at least two different phones over the whole study if possible.
+
+## 6. Before the First Person
+
+1. Run `npm run dev` on the development computer. Its firewall must allow TCP port 5173 from the local network.
+2. Open `https://<lan-ip>:5173` on the phone in the same Wi-Fi and accept the certificate warning. Recordings are only saved from this address, not from the public website.
+3. Do one test measurement. "Recording saved" must appear below the result.
+
+## 7. Steps of One Recording
+
+1. The person sits with both arms resting on a table, about at heart level. No talking or moving during the measurement.
+2. Put on the reference device (other hand or arm).
+   - **Oximeter:** wait about 10 s until its value is steady.
+   - **Blood pressure monitor:** put on the cuff, but do not start it yet.
+3. Tap **Measure** in the app.
+   - **Blood pressure monitor:** press its START button now.
+4. Place the fingertip gently over the camera and flash. The app waits up to 30 s for it.
+5. Wait for the result of the app and the value of the reference device.
+6. **Write the reference value on paper exactly as shown.** Do not round it, and do not change it because the app shows something else. The blood pressure is not written down.
+7. Fill in the form below the result: heart rate, device, situation, person number, skin type. Then tap **Save details**. Person number, skin type and device are filled in already for the next recording, so **check them when the person changes**.
+8. If the reference device showed an error or no value, leave the heart rate empty. Wait a few minutes before the next recording with a cuff.
+
+A measurement without a result is recorded as well. It counts as "no result", so do not delete it.
+
+## 8. Data
+
+- Saved per recording: brightness values (`t, r, g, b, rStd, clipRatio`), phone and browser, the result of the app, reference value, situation, person number and skin type. **Never** pictures, video, names, birth dates or the blood pressure.
+- Recordings stay in `datasets/raw/` on the development computer, which Git ignores. Reports with results per person stay there too (`datasets/raw/report/`), because the repository is public.
+- The list that connects names and person numbers exists only on the signed paper forms, kept apart from the computer.
+- **Deletion:** if a person asks for it, delete all `.csv` and `.json` files with their person number in `datasets/raw/`, and run `npm run validation` again.
+- `docs/validation-report.md` only contains results of groups, not of single people. Groups of fewer than 3 people are not shown separately, except the own recordings of stage A.
+
+## 9. Analysis, Fixed in Advance
+
+- `npm run validation` calculates everything (`research/validation.py`).
+- **Compared value:** what the app showed on the screen at the time, not a later calculation.
+- **Metrics:** MAE, RMSE, MAPE, Pearson r, bias and 95% limits of agreement (Bland–Altman, corrected for several recordings per person), share of measurements without a result, share of bad recordings that were caught. From 5 people on also a 95% interval of the MAE.
+- **Left out:** only cancelled measurements and those without an app result stored, reference value, situation or person number. The report lists how many. **Never because of a large error.**
+- **Tuning (T11.5):** people with **odd** numbers are for tuning, people with **even** numbers for the final test. All recordings of a person are on the same side. The even numbers are looked at once, after tuning. Person 1 therefore only counts for tuning.
+- Without at least 5 people on each side the parameters are not tuned, because they would only fit those few people.
+
+## 10. Changes
+
+| Version | Date | Change |
 |---|---|---|
-| `rest` | ~50% (≥ 10) | Seated quietly for ≥ 2 min prior; relaxed hand on table; gentle fingertip pressure covering both rear camera and torch |
-| `post-exercise` | ~25% (≥ 5) | Immediately after 60 s of brisk walking, stairs, or jumping jacks (elevated HR 100–160 BPM) |
-| `bad-motion` | ~15% (≥ 3) | Deliberate finger wobble / hand movement during recording (expected to be rejected by SQI) |
-| `bad-pressure` | ~10% (≥ 2) | Pressing too firmly (blanching / sensor saturation) or partial lens coverage (expected to be rejected) |
-
-Use at least **2 distinct smartphones** when available, and note approximate Fitzpatrick skin tone category (`I–VI`) to monitor signal modulation depth across skin tones.
-
-## 4. Recording Procedure (Per Session)
-
-1. On the development computer, run `npm run dev`. Its firewall must allow TCP port 5173 from the local network.
-2. Place the reference pulse oximeter on the non-dominant hand and wait ~10 s for a steady reading.
-3. On the test phone (same Wi-Fi), open `https://<lan-ip>:5173/?debug=1` (the normal app at `/` records as well) and accept the certificate warning.
-4. Tap **Start camera**, then rest the dominant index fingertip gently over both the camera lens and the flash until **Finger** says `yes`.
-5. Hold still and breathe normally (unless recording a deliberately bad session). The measurement ends by itself after 23 s of steady finger contact, or after 60 s in total. Cancelled and failed measurements are saved too.
-6. Note the reference BPM on the pulse oximeter during the recording.
-7. The recording is saved to `datasets/raw/` by itself. Enter the reference BPM and the situation, then tap **Save details**.
-
-## 5. Informed Consent, Anonymisation & Ethics
-
-- **Informed consent:** Every volunteer must be told that this is a non-medical educational project, that only aggregate ROI brightness values (`t, r, g, b, rStd, clipRatio`) are saved (no video or images), and that they may stop or request deletion at any time.
-- **Anonymisation:** Never store names, emails, birthdates, or identifiable metadata in filenames or `datasets/index.csv`. Use sequential anonymous session IDs (`s01`, `s02`, …).
-- **Local storage & Git exclusion:** `datasets/raw/` is listed in `.gitignore` so personal biometric recordings are never accidentally pushed to a public repository.
-- **Safety:** Limit continuous flashlight use to ≤ 60 s per session to avoid heat discomfort; stop immediately if the lens feels warm.
-
-## 6. Pilot Success Criteria (P2 Exit Gate)
-
-- Mean Absolute Error (**MAE**) ≤ **5.0 BPM** on all `clean` (`rest` + `post-exercise`) sessions.
-- Deliberately `bad` sessions return `null` (rejected) or `low` confidence.
+| 0.1 | Phase 2 | Pilot version |
+| 1.0 | 2026-12-15 | Stages, approval, blood pressure monitor, person number and skin type, analysis and split fixed in advance |

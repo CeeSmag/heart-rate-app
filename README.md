@@ -48,14 +48,16 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 | P8 | Saved results, history, export | ✅ Done |
 | P9 | Offline use, security, languages, accessibility | 🟨 Built (phone checks left) |
 | P10 | Test automation | ✅ Done |
-| P11 | Accuracy validation | ⬜ |
+| P11 | Accuracy validation | 🟨 Started (tested on public recordings, own recordings left) |
 | P12 | Release v1.0 | ⬜ |
 
 Detailed tasks are in [TASKS.md](./TASKS.md).
 
 ## Results
 
-*Not available yet.* The app will be compared against a fingertip pulse oximeter, measured at the same time. Planned metrics:
+**The app itself has not been validated yet.** Its calculation was tested on public phone camera recordings: in whole measurements of 19 people it was off by 1.2 to 1.3 BPM on average, see [docs/public-data-results.md](./docs/public-data-results.md).
+
+Next, the app will be compared against a fingertip pulse oximeter, measured at the same time. Planned metrics:
 
 - Mean absolute error (MAE), target ≤ 5 BPM at rest
 - RMSE and correlation with the reference
@@ -86,8 +88,10 @@ The dev server runs on `https://localhost:5173` with a self-signed certificate.
 | `npm test` | vitest with coverage |
 | `npm run test:e2e` | browser tests of a fresh build with a fake camera (uses `/usr/bin/chromium`, otherwise run `npx playwright install chromium` once) |
 | `npm run accuracy` | error in BPM for every recording |
+| `npm run accuracy:public` | error on public recordings, which have to be downloaded first ([datasets/README.md](./datasets/README.md)) |
 | `npm run size` | download size of the last build, limit 200 kB |
 | `npm run lighthouse` | Lighthouse scores of the last build, limit 90 |
+| `npm run validation` | accuracy report of the recordings in `datasets/raw/`, needs the Python packages of `research/requirements.txt` in `research/.venv` |
 | `npm run ci` | everything the `quality` job of CI runs. CI also runs `test:e2e` and `lighthouse` |
 
 ## Folder layout
