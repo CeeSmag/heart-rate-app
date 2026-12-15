@@ -40,10 +40,10 @@ function PhoneAndFinger() {
     >
       <defs>
         <radialGradient id="lit" gradientUnits="userSpaceOnUse" cx="95" cy="98" r="96">
-          <stop offset="0" stop-color="#ffb684" />
-          <stop offset="0.25" stop-color="#f4452c" />
-          <stop offset="0.6" stop-color="#c23a36" />
-          <stop offset="1" stop-color="#b8705f" />
+          <stop offset="0" stop-color="#d9ac9b" />
+          <stop offset="0.25" stop-color="#b9756a" />
+          <stop offset="0.6" stop-color="#a56c60" />
+          <stop offset="1" stop-color="#a98475" />
         </radialGradient>
         <clipPath id="crop">
           <rect width="320" height="190" rx="20" />

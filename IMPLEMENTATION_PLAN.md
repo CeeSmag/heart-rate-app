@@ -505,7 +505,7 @@ A measurement gets its own history entry with the same address, so the phone's b
 | `torch` is not `on` | "Cover the camera with your fingertip and hold it close to a bright lamp." |
 
 ### 10.4 Styling
-Plain CSS with custom properties (design tokens), mobile-first, dark theme (it also reduces glare), and support for `prefers-reduced-motion`. The idea is light through a fingertip: a deep wine ground and one glowing disc, which turns into the camera view while measuring. Everything else stays quiet. The system font is used (rounded on iPhones), so nothing has to be downloaded. Every button must fit without scrolling at 393 × 640, the space an iPhone browser leaves between its bars.
+Plain CSS with custom properties (design tokens), mobile-first, dark theme (it also reduces glare), and support for `prefers-reduced-motion`. The idea is light through a fingertip: a warm grey ground and one clay-coloured disc, which turns into the camera view while measuring. Colours stay muted everywhere, and the camera view is shown with less saturation. Everything else stays quiet. The system font is used (rounded on iPhones), so nothing has to be downloaded. Every button must fit without scrolling at 393 × 640, the space an iPhone browser leaves between its bars.
 
 ### 10.5 i18n
 `src/ui/i18n/{en,tr}.json` plus a tiny `t(key)` helper. Language is detected from `navigator.language`.

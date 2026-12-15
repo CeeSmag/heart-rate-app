@@ -1,16 +1,19 @@
-/* Light through a fingertip: deep wine ground, one glowing disc, cream text (T7.1). */
+/* Light through a fingertip, in muted colours: warm grey ground, one clay disc (T7.1).
+   Keep saturation low everywhere, also for new colours. */
 :root {
   color-scheme: dark;
-  --ground: #360915;
-  --raised: #4c1420;
-  --line: #7d3441;
-  --edge: #b3616d;
-  --text: #ffece3;
-  --muted: #e0b0a8;
-  --soft: #ff9d8a;
-  --glow: #f0402a;
-  --good: #a5e8c0;
-  --fair: #ffc46e;
+  --ground: #2b2427;
+  --raised: #393034;
+  --line: #57494d;
+  --edge: #8a767a;
+  --text: #f3ebe7;
+  --muted: #c2b2ae;
+  --soft: #d3a196;
+  --clay-light: #b87f73;
+  --clay: #9c6157;
+  --clay-dark: #7f4c46;
+  --good: #a9c9b4;
+  --fair: #dcc08f;
 
   --space-1: 0.5rem;
   --space-2: 1rem;
@@ -153,12 +156,10 @@ button:disabled {
   border-radius: 50%;
   background: radial-gradient(
     circle at 50% 8%,
-    #ffa268 0%,
-    var(--glow) 26%,
-    #b5141f 62%,
-    #7e0b1c 100%
+    var(--clay-light) 0%,
+    var(--clay) 45%,
+    var(--clay-dark) 100%
   );
-  box-shadow: 0 0 5rem rgb(240 64 42 / 35%);
 }
 
 .disc > * {
@@ -171,6 +172,7 @@ button:disabled {
   border-radius: 50%;
   object-fit: cover;
   opacity: 0;
+  filter: saturate(0.4); /* only on screen, the measurement reads the original picture */
   transition: opacity 0.4s;
 }
 
@@ -179,7 +181,7 @@ button:disabled {
 }
 
 .disc[data-look='finger'] .disc-video {
-  filter: brightness(0.72);
+  filter: saturate(0.4) brightness(0.95);
 }
 
 .disc-ring {
@@ -280,7 +282,7 @@ button:disabled {
 }
 
 .guide-phone {
-  fill: #6a2431;
+  fill: #504347;
 }
 
 .guide-module {
@@ -288,11 +290,11 @@ button:disabled {
 }
 
 .guide-lens {
-  fill: #8f4450;
+  fill: #75656a;
 }
 
 .guide-flash {
-  fill: #ffe2b8;
+  fill: #e6d8bf;
 }
 
 .guide-hidden {
