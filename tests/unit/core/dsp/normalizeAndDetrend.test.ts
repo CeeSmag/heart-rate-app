@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detrendMovingAverage } from '@core/dsp/detrend';
+import { detrendGain, detrendMovingAverage } from '@core/dsp/detrend';
 import { normalizeSignal } from '@core/dsp/normalize';
 import { mean } from '@core/dsp/stats';
 
@@ -53,5 +53,21 @@ describe('detrendMovingAverage', () => {
     const x = new Float64Array([1, 2, 3]);
     expect(Array.from(detrendMovingAverage(x, 0))).toEqual([1, 2, 3]);
     expect(Array.from(detrendMovingAverage(x, 1))).toEqual([0, 0, 0]);
+  });
+});
+
+describe('detrendGain', () => {
+  it.each([0.5, 0.7, 1, 1.4, 2.5])('is what detrending leaves of a sine of %d Hz', (hz) => {
+    const sine = Float64Array.from({ length: 600 }, (_, i) =>
+      Math.sin((2 * Math.PI * hz * i) / 30),
+    );
+    const inner = detrendMovingAverage(sine, 30).subarray(20, 580);
+    const ratio = inner.reduce((sum, v, i) => sum + v * (sine[i + 20] ?? 0), 0);
+    const size = sine.subarray(20, 580).reduce((sum, v) => sum + v * v, 0);
+    expect(ratio / size).toBeCloseTo(detrendGain(hz, 30, 30), 2);
+  });
+
+  it('is zero for a constant', () => {
+    expect(detrendGain(0, 30, 30)).toBe(0);
   });
 });

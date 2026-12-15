@@ -1,6 +1,16 @@
 // Centered moving-average (1D box smoothing) detrending (T3.5, G&W Ch. 3 smoothing spatial filters).
 
 /**
+ * How much of a sine of `hz` is left after `detrendMovingAverage`. Negative values are possible
+ * for other windows, only the size matters.
+ */
+export function detrendGain(hz: number, windowSamples: number, fsHz: number): number {
+  const width = 2 * Math.floor(windowSamples / 2) + 1;
+  const phase = (Math.PI * hz) / fsHz;
+  return phase === 0 ? 0 : 1 - Math.sin(width * phase) / (width * Math.sin(phase));
+}
+
+/**
  * Subtract a centered symmetric moving average of half-width `Math.floor(windowSamples / 2)`.
  * Uses a prefix-sum buffer for O(N) runtime regardless of window width.
  */

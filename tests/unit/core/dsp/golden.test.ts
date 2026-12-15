@@ -19,6 +19,7 @@ import {
 } from '@core/dsp/index';
 import butterGolden from '@tests/fixtures/golden/butterworth_vectors.json';
 import pipelineGolden from '@tests/fixtures/golden/pipeline_stages.json';
+import { conditioningGain } from '@core/pipeline/analyzeWindow';
 
 function maxAbsDiff(actual: Float64Array, expected: number[]): number {
   expect(actual.length).toBe(expected.length);
@@ -101,6 +102,7 @@ describe('Golden tests against Python reference_dsp.py (T3.13)', () => {
         cfg.bandpass.lowHz,
         cfg.bandpass.highHz,
         cfg.spectrum.harmonicRatio,
+        conditioningGain,
       );
       expect(dom.hz).toBeCloseTo(win.expected.dominantHz, 9);
       expect(dom.power).toBeCloseTo(win.expected.dominantPower, 9);

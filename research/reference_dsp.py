@@ -9,12 +9,12 @@ tight numerical tolerances (golden tests).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 import math
 import numpy as np
 
 
-ALGORITHM_VERSION = "1.1.0"
+ALGORITHM_VERSION = "1.2.0"
 
 
 @dataclass(frozen=True)
@@ -33,14 +33,14 @@ class DspConfig:
     detrend_sec: float = 1.0
 
     # Frequency-domain Butterworth bandpass (G&W Ch. 4)
-    low_hz: float = 0.7
+    low_hz: float = 0.5
     high_hz: float = 3.5
     order: int = 2
     pad_sec: float = 1.0
 
     # Spectrum
     nfft: int = 2048
-    harmonic_ratio: float = 0.5
+    harmonic_ratio: float = 1.0
 
     # Peak detection
     min_distance_sec: float = 0.28
@@ -56,6 +56,8 @@ class DspConfig:
     sqi_accept: float = 0.5
     peak_band_hz: float = 0.15
     motion_ref: float = 0.02
+    slow_bpm: float = 50.0
+    slow_spectral_ratio: float = 0.75
 
     # Final aggregation
     min_accepted: int = 5
@@ -140,6 +142,13 @@ def detrend_moving_average(x: np.ndarray, window_samples: int) -> np.ndarray:
         avg = (prefix[hi + 1] - prefix[lo]) / float(hi - lo + 1)
         out[i] = arr[i] - avg
     return out
+
+
+def detrend_gain(hz: float, window_samples: int, fs_hz: float) -> float:
+    """Share of a sine of `hz` that is left after `detrend_moving_average`."""
+    width = 2 * (window_samples // 2) + 1
+    phase = math.pi * hz / fs_hz
+    return 0.0 if phase == 0.0 else 1.0 - math.sin(width * phase) / (width * math.sin(phase))
 
 
 def butterworth_lowpass_h(f: np.ndarray, high_hz: float, order: int) -> np.ndarray:
@@ -246,8 +255,13 @@ def dominant_frequency(
     min_hz: float,
     max_hz: float,
     harmonic_ratio: float = 0.5,
+    gain: Callable[[float], float] = lambda hz: 1.0,
 ) -> tuple[float, float]:
-    """Find dominant frequency in [min_hz, max_hz] with parabolic interpolation & sub-harmonic check."""
+    """Find dominant frequency in [min_hz, max_hz] with parabolic interpolation & sub-harmonic check.
+
+    `gain` is the amplitude that the filters before left at a frequency. The check compares the
+    powers from before the filters, because slow pulses lose most of theirs.
+    """
     mask = (f >= min_hz) & (f <= max_hz)
     indices = np.flatnonzero(mask)
     if indices.size == 0:
@@ -271,7 +285,9 @@ def dominant_frequency(
             local_slice = p[lo : hi + 1]
             k_half = lo + int(np.argmax(local_slice))
             half_power = float(p[k_half])
-            if half_power >= harmonic_ratio * peak_power:
+            is_peak = half_power >= p[k_half - 1] and half_power >= p[k_half + 1]
+            before = half_power * gain(hz) ** 2
+            if is_peak and before >= harmonic_ratio * peak_power * gain(float(f[k_half])) ** 2:
                 half_hz = _parabolic_interp(f, p, k_half)
                 return half_hz, half_power
 
@@ -430,6 +446,9 @@ def compute_quality(
         - clip_penalty
     )
     sqi = min(1.0, max(0.0, raw_sqi))
+    # Noise and breathing look like a slow pulse, so that one has to be very clear.
+    if bpm_fft < cfg.slow_bpm and spectral_ratio < cfg.slow_spectral_ratio:
+        sqi *= 0.5
 
     return {
         "sqi": sqi,
@@ -438,6 +457,12 @@ def compute_quality(
         "clipPenalty": clip_penalty,
         "motionPenalty": motion_penalty,
     }
+
+
+def conditioning_gain(hz: float, cfg: DspConfig = DEFAULT_CONFIG) -> float:
+    """Amplitude that detrending and band-pass leave at a frequency."""
+    h = butterworth_bandpass_h(np.array([hz]), cfg.low_hz, cfg.high_hz, cfg.order)[0]
+    return float(h) * detrend_gain(hz, int(round(cfg.detrend_sec * cfg.resample_hz)), cfg.resample_hz)
 
 
 def analyze_window(
@@ -465,7 +490,7 @@ def analyze_window(
 
     f, p = power_spectrum(filtered, cfg.resample_hz, cfg.nfft)
     dom_hz, dom_power = dominant_frequency(
-        f, p, cfg.low_hz, cfg.high_hz, cfg.harmonic_ratio
+        f, p, cfg.low_hz, cfg.high_hz, cfg.harmonic_ratio, lambda hz: conditioning_gain(hz, cfg)
     )
     bpm_fft = 60.0 * dom_hz
 

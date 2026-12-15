@@ -1,5 +1,5 @@
 export { butterworthBandpassH, butterworthHighpassH, butterworthLowpassH } from './butterworth';
-export { detrendMovingAverage } from './detrend';
+export { detrendGain, detrendMovingAverage } from './detrend';
 export { fft, fftFreq, fftReal, ifft, nextPow2, type ComplexArray } from './fft';
 export { applyFrequencyFilter, reflectPad } from './freqFilter';
 export { normalizeSignal } from './normalize';

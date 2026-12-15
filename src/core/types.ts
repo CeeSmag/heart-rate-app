@@ -91,4 +91,6 @@ export interface QualityInput {
   clipFree?: number;
   peakBandHz?: number;
   motionRef?: number;
+  slowBpm?: number;
+  slowSpectralRatio?: number;
 }

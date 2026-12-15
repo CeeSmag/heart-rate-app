@@ -33,10 +33,10 @@ function estimateSessionMedian(
 }
 
 describe('Property-based DSP tests with fast-check (T3.14)', () => {
-  it('estimates any HR in [45, 180] BPM at SNR >= 10 dB within <= 3 BPM error (FFT estimator)', () => {
+  it('estimates any HR in [38, 180] BPM at SNR >= 10 dB within <= 3 BPM error (FFT estimator)', () => {
     fc.assert(
       fc.property(
-        fc.double({ min: 45, max: 180, noNaN: true }),
+        fc.double({ min: 38, max: 180, noNaN: true }),
         fc.double({ min: 10, max: 30, noNaN: true }),
         fc.double({ min: 0, max: 4, noNaN: true }),
         fc.integer({ min: 1, max: 100_000 }),
@@ -59,10 +59,10 @@ describe('Property-based DSP tests with fast-check (T3.14)', () => {
     );
   });
 
-  it('estimates any HR in [45, 180] BPM at SNR >= 10 dB within <= 3 BPM via sliding-window median fusion', () => {
+  it('estimates any HR in [38, 180] BPM at SNR >= 10 dB within <= 3 BPM via sliding-window median fusion', () => {
     fc.assert(
       fc.property(
-        fc.double({ min: 45, max: 180, noNaN: true }),
+        fc.double({ min: 38, max: 180, noNaN: true }),
         fc.double({ min: 10, max: 30, noNaN: true }),
         fc.double({ min: 0, max: 4, noNaN: true }),
         fc.integer({ min: 1, max: 100_000 }),

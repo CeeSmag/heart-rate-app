@@ -237,7 +237,7 @@ interface PipelineUpdate {
 
 ## 5. Algorithm Specification (v1)
 
-`ALGORITHM_VERSION = "1.1.0"`
+`ALGORITHM_VERSION = "1.2.0"`
 
 ```mermaid
 flowchart LR
@@ -247,7 +247,7 @@ flowchart LR
     D --> E["Resample to 30 Hz"]
     E --> F["Invert + normalize (x - mean) / mean"]
     F --> G["Detrend (moving avg 1.0 s)"]
-    G --> H["Butterworth BP 0.7-3.5 Hz, order 2, frequency domain (FFT, H(f), IFFT)"]
+    G --> H["Butterworth BP 0.5-3.5 Hz, order 2, frequency domain (FFT, H(f), IFFT)"]
     H --> I1["Hann + FFT (nfft 2048) + parabolic peak interp."]
     H --> I2["findPeaks (min dist 0.28 s) then median IBI"]
     I1 --> J["SQI"]
@@ -267,9 +267,9 @@ flowchart LR
 | 5 | **Resampling** | Linear interpolation onto a uniform 30 Hz grid. Measure the real FPS as `(N-1)/(t_last - t_first)`. **Abort the window if FPS < 15** or any gap > 200 ms. | Ch. 2 (interpolation); Ch. 4 (sampling, aliasing) |
 | 6 | **Normalisation** | `x = -(r - mean(r)) / mean(r)`. The sign inversion makes systolic peaks point up, because more blood means less transmitted light. | Ch. 3 (intensity transformations: negative, scaling) |
 | 7 | **Detrending** | Subtract a centered moving average (1.0 s = 30 samples), i.e. a 1D box (averaging) smoothing filter. | Ch. 3 (smoothing spatial filters, box kernel) |
-| 8 | **Band-pass** | Frequency-domain Butterworth band-pass of order n = 2: reflection-pad the window by 1 s on each side, zero-pad to `nfft` (avoids wraparound error), FFT, multiply by `H(f) = H_HP(f) · H_LP(f)` with `H_LP(f) = 1 / (1 + (|f| / f_H)^(2n))` and `H_HP(f) = 1 / (1 + (f_L / |f|)^(2n))` (`H_HP(0) = 0`), `f_L = 0.7 Hz`, `f_H = 3.5 Hz`, inverse FFT, crop the padding. H is real and symmetric, so the filter has **zero phase** by construction (no forward-backward pass needed). | Ch. 4 (DFT, zero-padding/wraparound, Butterworth lowpass/highpass, bandpass = product of HP and LP) |
-| 9 | **Frequency estimate** | Apply a Hann window, zero-pad to `nfft = 2048` (resolution ≈ 0.88 BPM at 30 Hz), find the max of `|X|²` within 0.7–3.5 Hz, refine with parabolic interpolation. `bpmFft = 60 · f_peak`. | Ch. 4 (FFT, power spectrum, windowing) |
-| 10 | **Harmonic check** | If the power at `f_peak/2` (when within band) is ≥ 50% of the peak power, use `f_peak/2`. This guards against locking onto the 2nd harmonic. | Ch. 4 (spectrum interpretation) |
+| 8 | **Band-pass** | Frequency-domain Butterworth band-pass of order n = 2: reflection-pad the window by 1 s on each side, zero-pad to `nfft` (avoids wraparound error), FFT, multiply by `H(f) = H_HP(f) · H_LP(f)` with `H_LP(f) = 1 / (1 + (|f| / f_H)^(2n))` and `H_HP(f) = 1 / (1 + (f_L / |f|)^(2n))` (`H_HP(0) = 0`), `f_L = 0.5 Hz`, `f_H = 3.5 Hz`, inverse FFT, crop the padding. H is real and symmetric, so the filter has **zero phase** by construction (no forward-backward pass needed). | Ch. 4 (DFT, zero-padding/wraparound, Butterworth lowpass/highpass, bandpass = product of HP and LP) |
+| 9 | **Frequency estimate** | Apply a Hann window, zero-pad to `nfft = 2048` (resolution ≈ 0.88 BPM at 30 Hz), find the max of `|X|²` within 0.5–3.5 Hz, refine with parabolic interpolation. `bpmFft = 60 · f_peak`. | Ch. 4 (FFT, power spectrum, windowing) |
+| 10 | **Harmonic check** | If there is a peak at `f_peak/2` (when within band) that was at least as strong before steps 7 and 8, use `f_peak/2`. The known gain of both steps is divided out, because they weaken slow pulses most. This guards against locking onto the 2nd harmonic. | Ch. 4 (spectrum interpretation) |
 | 11 | **Time-domain estimate** | `findPeaks` with min distance 0.28 s (≈ 214 BPM max) and min prominence = 0.3 · std(x), then refine each peak to a sub-sample position (parabolic interpolation). `bpmPeaks = 60 / median(IBI)`; return null if fewer than 4 peaks. | Outside the book (1D signal processing); median is the order-statistic idea from Ch. 3/5 |
 | 12 | **SQI** | See §5.2. | Ch. 5 (noise models, periodic noise) |
 | 13 | **Window estimate** | `bpm = bpmFft` if `bpmPeaks` is null or differs by > 8 BPM; otherwise `bpm = 0.5·(bpmFft + bpmPeaks)`. | – |
@@ -289,10 +289,12 @@ Clamp the result to [0, 1].
 
 | Term | Definition |
 |---|---|
-| \(S_{spec}\) | Power within ±0.15 Hz of the peak **plus** ±0.15 Hz of its 2nd harmonic, divided by the total power in 0.7–3.5 Hz (the in-band harmonic is included only if it falls below 3.5 Hz). |
+| \(S_{spec}\) | Power within ±0.15 Hz of the peak **plus** ±0.15 Hz of its 2nd harmonic, divided by the total power in 0.5–3.5 Hz (the in-band harmonic is included only if it falls below 3.5 Hz). |
 | \(S_{agree}\) | `max(0, 1 - |bpmFft - bpmPeaks| / 10)`; 0 if `bpmPeaks` is null. |
 | \(S_{motion}\) | `1 - min(1, std(diff(rawNormalized)) / 0.02)`. Large frame-to-frame jumps indicate motion or pressure changes. |
 | \(P_{clip}\) | `max(0, meanClipRatio - 0.3)`. |
+
+Below 50 BPM the SQI is halved, and with that rejected, unless \(S_{spec}\) is at least 0.75. Noise and breathing look like a slow pulse.
 
 ### 5.3 Optional Variants from the Textbook (Could)
 
@@ -312,7 +314,7 @@ These are extra experiments that apply more course material. They are compared a
 
 ```ts
 // src/core/config.ts
-export const ALGORITHM_VERSION = '1.1.0';
+export const ALGORITHM_VERSION = '1.2.0';
 
 export const defaultConfig = {
   camera: { width: 320, height: 240, frameRate: 30, facingMode: 'environment' as const },
@@ -320,11 +322,11 @@ export const defaultConfig = {
   finger: { minRed: 100, minRedGreenRatio: 2.0, maxRedStd: 30, maxClipRatio: 0.6, debounceFrames: 15 },
   timing: { calibrationSec: 3, measurementSec: 20, windowSec: 10, hopSec: 1, bufferSec: 30 },
   signal: { resampleHz: 30, minFps: 15, maxGapMs: 200, detrendSec: 1.0 },
-  bandpass: { lowHz: 0.7, highHz: 3.5, order: 2, padSec: 1 }, // frequency-domain Butterworth (G&W Ch. 4)
-  spectrum: { nfft: 2048, harmonicRatio: 0.5 },
+  bandpass: { lowHz: 0.5, highHz: 3.5, order: 2, padSec: 1 }, // frequency-domain Butterworth (G&W Ch. 4)
+  spectrum: { nfft: 2048, harmonicRatio: 1 },
   peaks: { minDistanceSec: 0.28, minProminenceStd: 0.3, minPeaks: 4 },
   fusion: { maxDisagreementBpm: 8 },
-  quality: { wSpec: 0.5, wAgree: 0.3, wMotion: 0.2, clipFree: 0.3, accept: 0.5, peakBandHz: 0.15, motionRef: 0.02 },
+  quality: { wSpec: 0.5, wAgree: 0.3, wMotion: 0.2, clipFree: 0.3, accept: 0.5, peakBandHz: 0.15, motionRef: 0.02, slowBpm: 50, slowSpectralRatio: 0.75 },
   result: { minAccepted: 5, highSqi: 0.75, highIqr: 4, mediumSqi: 0.6 },
   ui: { waveformSec: 5, fingerTimeoutSec: 30, maxSessionSec: 60 },
 } as const;

@@ -1,4 +1,4 @@
-"""Generate a deterministic synthetic pilot dataset (24 sessions x 30 s) for P2.
+"""Generate a deterministic synthetic pilot dataset (26 sessions x 30 s) for P2.
 
 Produces realistic contact-PPG CSV recordings (`t,r,g,b,rStd,clipRatio`) spanning:
   - Rest sessions (54–86 BPM) across simulated devices and Fitzpatrick skin tones I–VI
@@ -126,6 +126,9 @@ def main() -> None:
         ("syn_22_bad_pressure_76bpm.csv", 76, "synthetic-android-30fps", "bad-pressure", "IV", "bad", dict(nominal_fps=30.0, dc_red=246.0, ac_ratio=0.0015, base_clip_ratio=0.82, noise_ratio=0.015)),
         ("syn_23_bad_lowfps_68bpm.csv", 68, "synthetic-lowfps-10fps", "bad-lowfps", "III", "bad", dict(nominal_fps=10.0, dc_red=185.0, ac_ratio=0.014)),
         ("syn_24_bad_noise_80bpm.csv", 80, "synthetic-android-30fps", "bad-motion", "V", "bad", dict(nominal_fps=30.0, dc_red=160.0, ac_ratio=0.002, motion_spikes=12, motion_amp=18.0, noise_ratio=0.05)),
+        # Slow heart rates with a strong echo (v1.2.0). Last, so that the ones above stay the same.
+        ("syn_25_rest_40bpm.csv", 40, "synthetic-android-30fps", "rest", "III", "clean", dict(harmonic2_ratio=0.6)),
+        ("syn_26_rest_47bpm.csv", 47, "synthetic-android-30fps", "rest", "II", "clean", dict(harmonic2_ratio=0.5)),
     ]
 
     index_rows: list[dict[str, object]] = []
@@ -133,7 +136,7 @@ def main() -> None:
         rows = synthesize_session(rng, ref_bpm=ref_bpm, **kwargs)
         out_path = SYN_DIR / filename
         with out_path.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
+            writer = csv.writer(f, lineterminator="\n")
             writer.writerow(["t", "r", "g", "b", "rStd", "clipRatio"])
             for row in rows:
                 writer.writerow(
@@ -162,6 +165,7 @@ def main() -> None:
         writer = csv.DictWriter(
             f,
             fieldnames=["file", "ref_bpm", "device", "condition", "skin_tone", "quality_label", "source"],
+            lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(index_rows)

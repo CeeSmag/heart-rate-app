@@ -53,6 +53,20 @@ describe('computeQuality (T3.11)', () => {
     expect(report.sqi).toBe(0); // clamped to 0
   });
 
+  it('needs a clear pulse to accept a slow heart rate', () => {
+    const f = Float64Array.from({ length: 31 }, (_, i) => 0.5 + i * 0.1);
+    const sqi = (bpm: number, share: number) => {
+      // `share` of the power at the pulse, the rest at 3.4 Hz
+      const p = f.map((hz) => (Math.abs(hz - bpm / 60) < 0.05 ? share : 0));
+      p[29] = 1 - share;
+      const input = { f, p, dominantHz: bpm / 60, bpmFft: bpm, bpmPeaks: bpm, meanClipRatio: 0 };
+      return computeQuality({ ...input, rawNormalized: new Float64Array(300) }).sqi;
+    };
+    expect(sqi(42, 0.8)).toBeCloseTo(0.9, 6);
+    expect(sqi(42, 0.7)).toBeLessThan(0.5);
+    expect(sqi(60, 0.7)).toBeCloseTo(0.85, 6);
+  });
+
   it('handles zero-power spectrum and single-sample normalized array safely', () => {
     const report = computeQuality({
       f: new Float64Array([1.0, 2.0]),

@@ -45,6 +45,24 @@ describe('spectrum helpers (T3.9)', () => {
     expect(dom.hz).toBeCloseTo(fundamentalHz, 2);
   });
 
+  it('corrects the guard for what the filters removed', () => {
+    const fs = 30;
+    const wave = (slow: number) =>
+      Float64Array.from(
+        { length: 300 },
+        (_, i) =>
+          slow * Math.sin((2 * Math.PI * 0.7 * i) / fs) + Math.sin((2 * Math.PI * 1.4 * i) / fs),
+      );
+    const gain = (hz: number) => (hz < 1 ? 0.25 : 1);
+    const find = (slow: number, g?: (hz: number) => number) => {
+      const { f, p } = powerSpectrum(wave(slow), fs, 2048);
+      return dominantFrequency(f, p, 0.5, 3.5, 1, g).hz;
+    };
+    expect(find(0.3)).toBeCloseTo(1.4, 2); // looks like a weak disturbance
+    expect(find(0.3, gain)).toBeCloseTo(0.7, 2); // but was 1.2 times as strong before
+    expect(find(0.2, gain)).toBeCloseTo(1.4, 2);
+  });
+
   it('handles empty / zero / out-of-band edge cases', () => {
     expect(powerSpectrum(new Float64Array(0), 30, 64)).toEqual({
       f: new Float64Array(0),

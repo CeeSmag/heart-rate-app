@@ -27,7 +27,7 @@ The per-frame mean red values over time form a 1D signal, which is then processe
 | --- | --- | --- | --- |
 | 5 | Resampling | Frames don't arrive at a perfectly constant rate, so the signal is interpolated onto a uniform 30 Hz grid | Interpolation |
 | 6 | Normalisation & detrending | Subtract the mean, then remove slow drift with a moving-average (box) filter | Smoothing filters |
-| 7 | Band-pass filter | Butterworth band-pass, 0.7–3.5 Hz (42–210 BPM) | Frequency domain filtering |
+| 7 | Band-pass filter | Butterworth band-pass, 0.5–3.5 Hz (30–210 BPM) | Frequency domain filtering |
 | 8 | Heart rate | Dominant frequency from the FFT, cross-checked with peak detection in the time domain | Discrete Fourier transform / FFT |
 | 9 | Signal quality | A quality score (spectral peak strength, agreement of the two estimates, motion, clipping). Bad readings are rejected and the user is asked to try again | Noise models |
 

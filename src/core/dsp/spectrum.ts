@@ -75,8 +75,11 @@ function parabolicRefine(f: Float64Array, p: Float64Array, k: number): number {
 
 /**
  * Find the dominant spectral peak within `[minHz, maxHz]`, refine with parabolic interpolation,
- * and apply the 2nd-harmonic guard: if power near `f_peak / 2` (within band) is >= `harmonicRatio`
- * of peak power, return the sub-harmonic instead.
+ * and apply the 2nd-harmonic guard: if there is a peak near `f_peak / 2` (within band) with at
+ * least `harmonicRatio` of its power, `f_peak` is only an echo and the slower one is returned.
+ *
+ * `gain` is the amplitude that the filters before left at a frequency. Slow pulses lose most of
+ * theirs, so the guard compares the powers from before the filters.
  */
 export function dominantFrequency(
   f: Float64Array,
@@ -84,6 +87,7 @@ export function dominantFrequency(
   minHz: number,
   maxHz: number,
   harmonicRatio = 0.5,
+  gain: (hz: number) => number = () => 1,
 ): { hz: number; power: number } {
   const len = Math.min(f.length, p.length);
   if (len === 0) return { hz: 0, power: 0 };
@@ -129,7 +133,9 @@ export function dominantFrequency(
             kHalf = k;
           }
         }
-        if (halfPower >= harmonicRatio * maxPower) {
+        const isPeak = halfPower >= (p[kHalf - 1] ?? 0) && halfPower >= (p[kHalf + 1] ?? 0);
+        const before = halfPower * gain(hz) ** 2;
+        if (isPeak && before >= harmonicRatio * maxPower * gain(f[kHalf] ?? 0) ** 2) {
           return { hz: parabolicRefine(f, p, kHalf), power: halfPower };
         }
       }

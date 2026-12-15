@@ -242,9 +242,11 @@
   - *Progress:* ready and tested on simulated recordings, run it with `npm run validation`. Left: the real recordings.
 - [ ] **T11.5** Tune parameters on a **training split** and evaluate on a held-out **test split** (to avoid overfitting) · P:M · Est:3 · Deps:T11.4
 - [ ] **T11.6** Update `config.ts`, bump `ALGORITHM_VERSION`, refresh the golden fixtures and regression baseline · P:M · Est:1.5 · Deps:T11.5
+  - *Progress:* done for v1.2.0 (slow heart rates). To be repeated if T11.5 changes more.
 - [ ] **T11.7** Write `docs/validation-report.md`: dataset, results, plots, limitations, fairness findings · P:M · Est:2 · Deps:T11.5
 - [x] **T11.9** Test the calculation on public phone camera recordings with a reference heart rate (`npm run accuracy:public`, `docs/public-data-results.md`) · P:S · Est:3 · Deps:T5.6
-  - *Found, for T11.5:* heart rates around 40 BPM are shown doubled with high confidence, 44 to 48 BPM often give no result, and single parts with a bad signal are not rejected reliably enough.
+  - *Found and fixed in v1.2.0:* heart rates around 40 BPM were shown doubled with high confidence, and 44 to 48 BPM often gave no result.
+  - *Found, for T11.5:* single parts with a bad signal are not rejected reliably enough.
 - [ ] **T11.8** Usability test with ≥ 5 first-time users; log issues and fix the top 3 · P:S · Est:0.5+ · Deps:P7
 
 ---

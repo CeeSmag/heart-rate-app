@@ -1,7 +1,7 @@
-# Heart Rate DSP Algorithm Specification & Mathematical Rationale (v1.1.0)
+# Heart Rate DSP Algorithm Specification & Mathematical Rationale (v1.2.0)
 
 > **Textbook basis:** R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th ed. (Pearson, 2018), cited as **G&W**.
-> **Algorithm version:** `1.1.0` (matches `ALGORITHM_VERSION` in `src/core/config.ts` and `research/reference_dsp.py`).
+> **Algorithm version:** `1.2.0` (matches `ALGORITHM_VERSION` in `src/core/config.ts` and `research/reference_dsp.py`).
 > **No machine learning:** every stage is deterministic classical image and signal processing.
 
 ---
@@ -17,7 +17,7 @@ Video Frame (320×240, ~30 fps)
                           └─▶ 5. Linear Resampling → 30 Hz uniform grid
                                 └─▶ 6. Sign Inversion & DC Normalization
                                       └─▶ 7. Centered Box Moving-Average Detrend (1.0 s)
-                                            └─▶ 8. Frequency-Domain Butterworth BP (0.7–3.5 Hz, n = 2)
+                                            └─▶ 8. Frequency-Domain Butterworth BP (0.5–3.5 Hz, n = 2)
                                                   ├─▶ 9–10. Hann + 2048-pt FFT + Parabolic Interp + 2nd-Harmonic Guard
                                                   └─▶ 11. Time-Domain Peak Detection + Median IBI
                                                         └─▶ 12–13. Signal Quality Index (SQI) & Dual Fusion
@@ -67,7 +67,7 @@ Video Frame (320×240, ~30 fps)
 
 ### Step 8 — Frequency-Domain Butterworth Band-Pass Filter (`butterworth.ts`, `freqFilter.ts`)
 - **G&W reference:** Ch. 4 (DFT, zero-padding to eliminate circular convolution wraparound, Butterworth lowpass/highpass/bandpass transfer functions).
-- **Transfer functions** ($f_L = 0.7\text{ Hz} \approx 42\text{ BPM}$, $f_H = 3.5\text{ Hz} \approx 210\text{ BPM}$, order $n = 2$):
+- **Transfer functions** ($f_L = 0.5\text{ Hz} = 30\text{ BPM}$, $f_H = 3.5\text{ Hz} \approx 210\text{ BPM}$, order $n = 2$):
   $$H_{\text{LP}}(f) = \frac{1}{1 + \left(|f| / f_H\right)^{2n}}, \qquad H_{\text{HP}}(f) = \begin{cases} 0 & f = 0 \\ \dfrac{1}{1 + \left(f_L / |f|\right)^{2n}} & f \neq 0 \end{cases}$$
   $$H_{\text{BP}}(f) = H_{\text{HP}}(f) \cdot H_{\text{LP}}(f)$$
 - **Application:**
@@ -84,7 +84,10 @@ Video Frame (320×240, ~30 fps)
 - Compute one-sided power spectrum $P[k] = \text{Re}(X[k])^2 + \text{Im}(X[k])^2$.
 - Locate peak bin $k_{\max}$ within $[f_L, f_H]$ and refine via **parabolic interpolation**:
   $$\delta = \frac{1}{2}\cdot\frac{P[k_{\max}-1] - P[k_{\max}+1]}{P[k_{\max}-1] - 2P[k_{\max}] + P[k_{\max}+1]}, \quad f_{\text{peak}} = f[k_{\max}] + \delta\,\Delta f$$
-- **2nd-harmonic guard:** If $f_{\text{peak}}/2 \ge f_L$ and the local spectral peak near $f_{\text{peak}}/2$ has power $\ge 0.5 \cdot P[k_{\max}]$, select the sub-harmonic instead.
+- **2nd-harmonic guard:** A slow pulse has a strong echo at twice its rate, and steps 7 and 8 weaken the pulse much more than the echo. The guard therefore compares the powers from before these steps. With the known gain
+  $$G(f) = H_{\text{BP}}(f) \cdot \left(1 - \frac{\sin(\pi f M / f_s)}{M \sin(\pi f / f_s)}\right), \quad M = 2h + 1$$
+  (band-pass times moving-average detrending), the sub-harmonic is selected if $f_{\text{peak}}/2 \ge f_L$, there is a local maximum $k_{1/2}$ within one bin of it, and
+  $$\frac{P[k_{1/2}]}{G(f[k_{1/2}])^2} \ge \frac{P[k_{\max}]}{G(f_{\text{peak}})^2}.$$
 - $\text{BPM}_{\text{FFT}} = 60 \cdot f_{\text{peak}}$.
 
 ### Step 11 — Time-Domain Peak Detection (`peaks.ts`)
@@ -102,10 +105,11 @@ Video Frame (320×240, ~30 fps)
 - **SQI formula:**
   $$\text{SQI} = \text{clamp}_{[0,1]}\!\Big(0.5\,S_{\text{spec}} + 0.3\,S_{\text{agree}} + 0.2\,(1 - M_{\text{pen}}) - P_{\text{clip}}\Big)$$
   where:
-  - $S_{\text{spec}} = \dfrac{\sum_{|f - f_0| \le 0.15 \lor |f - 2f_0| \le 0.15} P(f)}{\sum_{f \in [0.7, 3.5]} P(f)}$ (2nd harmonic included only when $2f_0 \le 3.5\text{ Hz}$),
+  - $S_{\text{spec}} = \dfrac{\sum_{|f - f_0| \le 0.15 \lor |f - 2f_0| \le 0.15} P(f)}{\sum_{f \in [0.5, 3.5]} P(f)}$ (2nd harmonic included only when $2f_0 \le 3.5\text{ Hz}$),
   - $S_{\text{agree}} = \max\!\left(0,\, 1 - \dfrac{|\text{BPM}_{\text{FFT}} - \text{BPM}_{\text{peaks}}|}{10}\right)$ (`0` if $\text{BPM}_{\text{peaks}}$ is `null`),
   - $M_{\text{pen}} = \min\!\left(1,\, \dfrac{\sigma(\Delta x_{\text{norm}})}{0.02}\right)$ (`motionPenalty`; triggers "Hold still" hint when $> 0.5$),
   - $P_{\text{clip}} = \max(0,\, \overline{c_{\text{clip}}} - 0.3)$.
+- **Slow heart rates:** noise and breathing look like a slow pulse. Below 50 BPM the SQI is halved, which always rejects the window, unless $S_{\text{spec}} \ge 0.75$.
 - **Window fusion:**
   $$\text{BPM}_{\text{win}} = \begin{cases} \frac{1}{2}(\text{BPM}_{\text{FFT}} + \text{BPM}_{\text{peaks}}) & \text{if } \text{BPM}_{\text{peaks}} \neq \text{null} \text{ and } |\text{BPM}_{\text{FFT}} - \text{BPM}_{\text{peaks}}| \le 8 \\ \text{BPM}_{\text{FFT}} & \text{otherwise} \end{cases}$$
 
@@ -131,6 +135,20 @@ Grid search in [`research/notebooks/02_tune.ipynb`](../research/notebooks/02_tun
 | Valid clean sessions | **18 / 18 (100%)** | **18 / 18 (100%)** | ≥ 85% |
 | Bad sessions rejected | **6 / 6 (100%)** | **6 / 6 (100%)** | Rejected or `low` |
 
-Errors are computed on the final BPM, which is rounded to a whole number, against synthetic recordings with whole-number reference rates. The grid search itself was run on v1.0.0.
+These results are for v1.1.0 and the 24 sessions of that time. Errors are computed on the final BPM, which is rounded to a whole number, against synthetic recordings with whole-number reference rates. The grid search itself was run on v1.0.0.
 
-Keeping `windowSec = 10`, `bandpass = [0.7, 3.5] Hz`, `order = 2`, `detrendSec = 1.0`, and `sqi.accept = 0.5` balances spectral resolution (~0.1 Hz main-lobe width), physiological range (42–210 BPM), and responsiveness on a 20 s measurement. All parameters live in [`src/core/config.ts`](../src/core/config.ts) and will be re-evaluated on real participant data in Phase 11.
+For v1.1.0, keeping `windowSec = 10`, `bandpass = [0.7, 3.5] Hz`, `order = 2`, `detrendSec = 1.0`, and `sqi.accept = 0.5` balances spectral resolution (~0.1 Hz main-lobe width), physiological range (42–210 BPM), and responsiveness on a 20 s measurement. All parameters live in [`src/core/config.ts`](../src/core/config.ts) and will be re-evaluated on real participant data in Phase 11.
+
+## 4. Slow Heart Rates (v1.2.0)
+
+Up to v1.1.0 a heart rate of 40 BPM was shown as 80 BPM with high confidence. 40 BPM is below the old limit of the filter (42 BPM), so the pulse was removed and its echo remained. Three changes fix this:
+
+| Change | v1.1.0 | v1.2.0 | Why |
+|---|---|---|---|
+| Lower limit of the band-pass | 0.7 Hz (42 BPM) | 0.5 Hz (30 BPM) | Slow pulses are inside the band |
+| 2nd-harmonic guard | Half the power, after the filters | Equal power, corrected for the filters | Recognises the pulse behind a strong echo |
+| Rates below 50 BPM | As all others | Only with $S_{\text{spec}} \ge 0.75$ | The wider band lets in more slow noise |
+
+They were chosen with generated signals and the people with odd numbers in the public data, and checked with the others: see [public-data-results.md](./public-data-results.md). A longer detrending window (1.5 or 2 s) also helped slow rates, but made noisy recordings clearly worse. A lower limit alone left strong echoes wrong.
+
+**Limit:** heart rates of 30 BPM and less are still shown doubled.

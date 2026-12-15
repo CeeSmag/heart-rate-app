@@ -5,6 +5,7 @@ import {
   applyFrequencyFilter,
   butterworthBandpassH,
   computeQuality,
+  detrendGain,
   detrendMovingAverage,
   dominantFrequency,
   findPeaks,
@@ -36,6 +37,14 @@ export function conditionSignal(
     Math.round(padSec * resampleHz),
   );
   return { normalized, detrended, filtered };
+}
+
+/** Amplitude that `conditionSignal` leaves at a frequency. */
+export function conditioningGain(hz: number, cfg: AppConfig = defaultConfig): number {
+  const { resampleHz, detrendSec } = cfg.signal;
+  const { lowHz, highHz, order } = cfg.bandpass;
+  const filter = butterworthBandpassH(Float64Array.of(hz), lowHz, highHz, order)[0] ?? 0;
+  return filter * detrendGain(hz, Math.round(detrendSec * resampleHz), resampleHz);
 }
 
 /** The signal after every step, for the step-by-step page (§10.6). */
@@ -73,7 +82,9 @@ export function analyzeWindow(
 
   const { lowHz, highHz } = cfg.bandpass;
   const { f, p } = powerSpectrum(filtered, resampleHz, cfg.spectrum.nfft);
-  const dominantHz = dominantFrequency(f, p, lowHz, highHz, cfg.spectrum.harmonicRatio).hz;
+  const dominantHz = dominantFrequency(f, p, lowHz, highHz, cfg.spectrum.harmonicRatio, (hz) =>
+    conditioningGain(hz, cfg),
+  ).hz;
   const bpmFft = dominantHz * 60;
 
   const peaks = findPeaks(filtered, {

@@ -251,7 +251,7 @@ flowchart TD
     C --> D["4. Finger Detection (R dominance, brightness, low variance)"]
     D --> E["5. Resampling (uniform rate, e.g. 30 Hz)"]
     E --> F["6. Detrending (remove baseline drift)"]
-    F --> G["7. Band-pass Filter (0.7 - 3.5 Hz = 42 - 210 BPM)"]
+    F --> G["7. Band-pass Filter (0.5 - 3.5 Hz = 30 - 210 BPM)"]
     G --> H1["8a. Frequency Domain (FFT / Welch PSD peak)"]
     G --> H2["8b. Time Domain (peak detection, inter-beat intervals)"]
     H1 --> I["9. Fusion and Signal Quality Index"]
@@ -268,7 +268,7 @@ flowchart TD
 | 4 | Finger detection | Colour thresholding rules: `meanR > T1`, `meanR / meanG > T2`, low spatial std-dev (G&W Ch. 6, Ch. 10). Optional: HSI colour model, Otsu threshold | T1, T2 thresholds |
 | 5 | Resampling | Linear or cubic interpolation onto a uniform time grid (G&W Ch. 2) | Target Fs (e.g. 30 Hz) |
 | 6 | Detrending | Moving-average (box filter) subtraction (G&W Ch. 3), or the smoothness-priors method | Window length |
-| 7 | Band-pass | Butterworth filter in the **frequency domain**: FFT → multiply by H(f) → inverse FFT, with zero-padding (G&W Ch. 4). Zero phase by construction | 0.7–3.5 Hz, order n |
+| 7 | Band-pass | Butterworth filter in the **frequency domain**: FFT → multiply by H(f) → inverse FFT, with zero-padding (G&W Ch. 4). Zero phase by construction | 0.5–3.5 Hz, order n |
 | 8a | Frequency HR | Hann window + FFT (zero-padded) or Welch PSD; dominant peak × 60 | Window 8–15 s, overlap |
 | 8b | Time HR | Peak detection with minimum distance and prominence; median IBI | Min distance (≈ 0.3 s) |
 | 9 | SQI | Spectral peak-to-total power ratio, perceptual SNR, agreement between 8a and 8b, clip ratio, motion | Thresholds |

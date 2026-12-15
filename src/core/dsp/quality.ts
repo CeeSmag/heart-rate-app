@@ -16,6 +16,9 @@ function clamp01(v: number): number {
  * - `methodAgreement` (S_agree): max(0, 1 - |bpmFft - bpmPeaks| / 10), or 0 when bpmPeaks is null
  * - `motionPenalty`: min(1, std(diff(rawNormalized)) / motionRef)  (S_motion = 1 - motionPenalty)
  * - `clipPenalty` (P_clip): max(0, meanClipRatio - clipFree)
+ *
+ * Noise and breathing look like a slow pulse. Below `slowBpm` the SQI is halved, which is never
+ * enough to be accepted, unless S_spec is at least `slowSpectralRatio`.
  */
 export function computeQuality(input: QualityInput): QualityReport {
   const lowHz = input.lowHz ?? defaultConfig.bandpass.lowHz;
@@ -26,6 +29,8 @@ export function computeQuality(input: QualityInput): QualityReport {
   const clipFree = input.clipFree ?? defaultConfig.quality.clipFree;
   const peakBandHz = input.peakBandHz ?? defaultConfig.quality.peakBandHz;
   const motionRef = input.motionRef ?? defaultConfig.quality.motionRef;
+  const slowBpm = input.slowBpm ?? defaultConfig.quality.slowBpm;
+  const slowSpectralRatio = input.slowSpectralRatio ?? defaultConfig.quality.slowSpectralRatio;
 
   // 1. Spectral concentration around fundamental (+ 2nd harmonic if in band)
   const len = Math.min(input.f.length, input.p.length);
@@ -69,9 +74,10 @@ export function computeQuality(input: QualityInput): QualityReport {
   // 4. Clipping penalty
   const clipPenalty = clamp01(Math.max(0, input.meanClipRatio - clipFree));
 
-  const sqi = clamp01(
-    wSpec * spectralRatio + wAgree * methodAgreement + wMotion * sMotion - clipPenalty,
-  );
+  const doubtful = input.bpmFft < slowBpm && spectralRatio < slowSpectralRatio;
+  const sqi =
+    (doubtful ? 0.5 : 1) *
+    clamp01(wSpec * spectralRatio + wAgree * methodAgreement + wMotion * sMotion - clipPenalty);
 
   return {
     sqi,
