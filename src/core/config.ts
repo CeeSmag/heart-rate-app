@@ -28,7 +28,7 @@ export const defaultConfig = {
     motionRef: 0.02,
   },
   result: { minAccepted: 5, highSqi: 0.75, highIqr: 4, mediumSqi: 0.6 },
-  ui: { waveformSec: 5, maxSessionSec: 60 },
+  ui: { waveformSec: 5, fingerTimeoutSec: 30, maxSessionSec: 60 },
 } as const;
 
 /** Same shape as `defaultConfig`, but any value is allowed (for tests and debug overrides). */

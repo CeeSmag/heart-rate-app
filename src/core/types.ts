@@ -68,6 +68,8 @@ export interface SourceInfo {
 
 export interface PipelineUpdate {
   finger: FingerStatus;
+  /** Seconds of uninterrupted finger contact, measured in frame time. 0 without a finger. */
+  fingerSec: number;
   fps: number;
   waveformTail: Float32Array;
   latest?: HrEstimate;

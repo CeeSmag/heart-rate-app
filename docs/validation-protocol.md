@@ -5,17 +5,17 @@
 
 ## 1. Purpose
 
-Collect a small, labelled pilot dataset (≥ 20 recordings of 30 s each) using the development recorder (`/?debug=1`) alongside a simultaneous reference heart-rate monitor so that the Python reference DSP pipeline (`research/reference_dsp.py`) can be tuned and verified before porting to TypeScript.
+Collect a small, labelled pilot dataset (≥ 20 full measurements, about 24 s each) using the development recorder (`/?debug=1`) alongside a simultaneous reference heart-rate monitor so that the algorithm can be checked and tuned on real signals (T2.3, done together with P11).
 
 ## 2. Reference Device
 
 - **Primary reference:** Fingertip pulse oximeter (e.g., standard SpO₂/PR meter) worn on the **contralateral** hand (index or middle finger).
 - **Alternative reference:** Chest-strap ECG (e.g., Polar H10) paired via BLE.
-- Record the stable reference BPM displayed during the middle 15–20 s of the 30 s recording (or average of readings taken at `t = 10 s, 20 s, 30 s`).
+- Record the stable reference BPM displayed during the second half of the measurement (or the average of readings taken at `t = 10 s, 15 s, 20 s`).
 
 ## 3. Recording Conditions
 
-Target at least **20 sessions** (30 s each) spanning:
+Target at least **20 sessions** (one full measurement each) spanning:
 
 | Condition | Target Share | Description |
 |---|---|---|
@@ -32,7 +32,7 @@ Use at least **2 distinct smartphones** when available, and note approximate Fit
 2. Place the reference pulse oximeter on the non-dominant hand and wait ~10 s for a steady reading.
 3. On the test phone (same Wi-Fi), open `https://<lan-ip>:5173/?debug=1` and accept the certificate warning.
 4. Tap **Start camera**, then rest the dominant index fingertip gently over both the camera lens and the flash until **Finger** says `yes`.
-5. Hold still and breathe normally (unless recording a deliberately bad session). The recording ends by itself after 30 s of steady finger contact, or after 60 s in total.
+5. Hold still and breathe normally (unless recording a deliberately bad session). The measurement ends by itself after 23 s of steady finger contact, or after 60 s in total. Cancelled and failed measurements are saved too.
 6. Note the reference BPM on the pulse oximeter during the recording.
 7. The recording is saved to `datasets/raw/` by itself. Enter the reference BPM and the situation, then tap **Save details**.
 

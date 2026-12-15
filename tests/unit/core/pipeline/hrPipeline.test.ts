@@ -101,7 +101,11 @@ describe('HrPipeline (T5.1, T5.2)', () => {
       (v, i, w) => i > 0 && v > 0.005 && v > (w[i - 1] ?? 0) && v >= (w[i + 1] ?? 0),
     );
     expect(beats.length).toBe((72 / 60) * waveformSec);
-    expect(new HrPipeline().update()).toMatchObject({ finger: { present: false }, fps: 0 });
+    expect(new HrPipeline().update()).toMatchObject({
+      finger: { present: false },
+      fingerSec: 0,
+      fps: 0,
+    });
   });
 
   it('ignores frames that arrive twice or out of order', () => {
@@ -126,7 +130,11 @@ describe('robustness (T5.7)', () => {
     const first = ppg({ hrBpm: 60 });
     const gap = shift(dark(ppg({ durationSec: 2 })), 24_000);
     const pipeline = run([...first, ...gap]);
-    expect(pipeline.update()).toMatchObject({ finger: { present: false }, latest: undefined });
+    expect(pipeline.update()).toMatchObject({
+      finger: { present: false },
+      fingerSec: 0,
+      latest: undefined,
+    });
     expect(pipeline.finalize().result).toBeNull();
 
     run(shift(ppg({ hrBpm: 100 }), 26_000), pipeline);

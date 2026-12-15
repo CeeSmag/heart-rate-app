@@ -6,12 +6,14 @@ import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { measureTiming } from '../src/core/dsp/resample.ts';
 import type { FrameSample } from '../src/core/types';
+import type { AppResult } from '../src/services/devRecorder';
 
 export const RECORDINGS_PATH = '/__dev/recordings';
 
 const COLUMNS = ['t', 'r', 'g', 'b', 'rStd', 'clipRatio'] as const;
 const CONDITIONS = ['', 'rest', 'post-exercise', 'bad-motion', 'bad-pressure'];
 const REFERENCES = ['', 'oximeter', 'watch', 'counted'];
+const ENDS = ['result', 'retry', 'error', 'cancelled'] as const;
 const MAX_BODY_BYTES = 10_000_000;
 
 class BadRequest extends Error {}
@@ -32,6 +34,7 @@ interface Metadata extends Labels {
   fps: number;
   maxGapMs: number;
   durationSec: number;
+  app: AppResult;
 }
 
 type Json = Record<string, unknown>;
@@ -62,6 +65,20 @@ function parseLabels(v: Json): Labels {
   if (!CONDITIONS.includes(condition)) throw new BadRequest('unknown condition');
   if (!REFERENCES.includes(refDevice)) throw new BadRequest('unknown refDevice');
   return { refBpm, refDevice, condition };
+}
+
+function parseAppResult(v: unknown): AppResult {
+  const app = asObject(v);
+  const number = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
+  const end = ENDS.find((e) => e === app.end);
+  if (!end) throw new BadRequest('unknown app result');
+  return {
+    end,
+    detail: text(app.detail),
+    bpm: number(app.bpm),
+    confidence: text(app.confidence),
+    sqi: number(app.sqi),
+  };
 }
 
 async function readJson(req: IncomingMessage): Promise<Json> {
@@ -122,6 +139,7 @@ async function create(dir: string, body: Json): Promise<Metadata> {
     torch: text(source.torch),
     frame: `${Number(source.width)}x${Number(source.height)}`,
     ...timing,
+    app: parseAppResult(body.app),
     ...parseLabels({}),
   };
   const t0 = samples[0]?.t ?? 0;
@@ -155,7 +173,9 @@ export function recordingHandler(dir: string, log: (message: string) => void = (
     try {
       if (req.method === 'POST' && id === '') {
         const m = await create(dir, await readJson(req));
-        log(`saved ${m.id}: ${m.durationSec.toFixed(1)} s at ${m.fps.toFixed(1)} fps`);
+        const { end, detail, bpm, confidence } = m.app;
+        const outcome = bpm === null ? `${end} ${detail}`.trim() : `${bpm} BPM, ${confidence}`;
+        log(`saved ${m.id}: ${m.durationSec.toFixed(1)} s, ${m.fps.toFixed(1)} fps, ${outcome}`);
         reply(201, { id: m.id });
       } else if (req.method === 'PUT' && id !== '') {
         const m = await label(dir, id, await readJson(req));

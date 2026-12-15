@@ -64,6 +64,7 @@ export class HrPipeline {
   update(): PipelineUpdate {
     return {
       finger: this.finger,
+      fingerSec: this.fingerSec(),
       fps: measureTiming(this.frameTimes.toArray()).fps,
       waveformTail: this.waveformTail(),
       latest: this.estimates.at(-1),
@@ -82,7 +83,7 @@ export class HrPipeline {
     const bpms = accepted.map((e) => e.bpm);
     const sqiMean = mean(accepted.map((e) => e.quality.sqi));
     const steady = sqiMean >= highSqi && iqr(bpms) <= highIqr;
-    const durationSec = ((this.t.latest() ?? 0) - (this.fingerSince ?? 0)) / 1000;
+    const durationSec = this.fingerSec();
     return {
       result: {
         bpm: Math.round(median(bpms)),
@@ -94,6 +95,10 @@ export class HrPipeline {
         algorithmVersion: ALGORITHM_VERSION,
       },
     };
+  }
+
+  private fingerSec(): number {
+    return this.fingerSince === null ? 0 : ((this.t.latest() ?? 0) - this.fingerSince) / 1000;
   }
 
   /** The finger was lifted: what follows is a new measurement. */

@@ -43,7 +43,7 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 | P3 | Signal processing library (TypeScript) | ✅ Done (99% DSP coverage, golden & property tests passing) |
 | P4 | Frame processing, finger detection | 🟨 Done on iPhone (two more phones left) |
 | P5 | Full pipeline in a Web Worker | 🟨 Code done (phone performance check left) |
-| P6 | Measurement state machine | ⬜ |
+| P6 | Measurement state machine | ✅ Done |
 | P7 | User interface | ⬜ |
 | P8–P10 | History, PWA, accessibility, test automation | ⬜ |
 | P11 | Accuracy validation | ⬜ |

@@ -326,7 +326,7 @@ export const defaultConfig = {
   fusion: { maxDisagreementBpm: 8 },
   quality: { wSpec: 0.5, wAgree: 0.3, wMotion: 0.2, clipFree: 0.3, accept: 0.5, peakBandHz: 0.15, motionRef: 0.02 },
   result: { minAccepted: 5, highSqi: 0.75, highIqr: 4, mediumSqi: 0.6 },
-  ui: { waveformSec: 5, maxSessionSec: 60 },
+  ui: { waveformSec: 5, fingerTimeoutSec: 30, maxSessionSec: 60 },
 } as const;
 
 export type AppConfig = typeof defaultConfig;
@@ -363,22 +363,26 @@ export type FromWorker =
 
 A hand-written finite state machine (FSM) with no library: a pure `transition(state, event) → state` function plus a controller that performs the side effects.
 
-| State | Entry actions | Events → Next state |
+| State | What happens on entry | Events → Next state |
 |---|---|---|
 | `idle` | – | `START` → `requesting` |
-| `requesting` | open camera, torch on, wake lock, init worker | `READY` → `waitingFinger`; `FAIL(err)` → `error` |
-| `waitingFinger` | show "Cover camera **and** flash" | `FINGER_ON` → `calibrating`; `CANCEL` → `stopping`; `TIMEOUT(30 s)` → `error` |
-| `calibrating` | start a 3 s countdown | `FINGER_OFF` → `waitingFinger`; `CALIBRATED` → `measuring` |
-| `measuring` | progress ring (20 s), live HR | `FINGER_OFF` → `waitingFinger` (progress reset); `DONE` → `finalizing`; `CANCEL` → `stopping` |
-| `finalizing` | worker `finalize` | `RESULT_OK` → `result`; `RESULT_FAIL` → `retry` |
-| `result` | stop camera/torch, save record | `AGAIN` → `requesting`; `CLOSE` → `idle` |
-| `retry` | stop camera/torch, show tips | `AGAIN` → `requesting`; `CLOSE` → `idle` |
-| `error` | stop everything, show mapped message | `DISMISS` → `idle` |
-| `stopping` | stop camera/torch/wake lock | `STOPPED` → `idle` |
+| `requesting` | open camera, torch on, wake lock, start worker | `READY` → `waitingFinger` |
+| `waitingFinger` | show "Cover camera **and** flash", 30 s limit (`fingerTimeoutSec`) | `FINGER_ON` → `calibrating`; `DONE` → `finalizing` |
+| `calibrating` | 3 s of finger contact | `CALIBRATED` → `measuring`; `FINGER_OFF` → `waitingFinger`; `DONE` → `finalizing` |
+| `measuring` | progress ring (20 s of finger contact), live HR | `DONE` → `finalizing`; `FINGER_OFF` → `waitingFinger` (progress back to 0) |
+| `finalizing` | camera and torch off, compute the result (5 s limit) | `OUTCOME` → `result` or `retry` |
+| `result` | show and save the result | `START` → `requesting`; `CLOSE` → `idle` |
+| `retry` | show tips | `START` → `requesting`; `CLOSE` → `idle` |
+| `error` | camera and torch off, show the mapped message | `START` → `requesting`; `CLOSE` → `idle` |
+| `stopping` | camera, torch and wake lock off | `STOPPED` → `idle` |
+
+`CANCEL` → `stopping` from `requesting` to `measuring`. `FAIL(err)` → `error` from `requesting` to `finalizing`. Every other event is ignored.
+
+**Time is measured in frames:** calibration and progress use `PipelineUpdate.fingerSec`, the finger contact in frame time, not a wall clock. Progress therefore cannot run ahead of the data if the camera stutters.
 
 **Pipeline and finger:** `HrPipeline` skips the calibration period and starts over by itself when the finger is lifted. The controller only follows the finger status and must not reset the pipeline when the finger appears: that would also reset the finger detector and send the state machine back to `waitingFinger`.
 
-**Global guards:** `visibilitychange: hidden` → `CANCEL`; `pagehide` → stop everything right away; a session longer than `maxSessionSec` → `DONE`.
+**Global guards:** `visibilitychange: hidden` → `CANCEL`; `pagehide` → stop everything right away; a session longer than `maxSessionSec` → `DONE`; no frame for 3 s → `FAIL` (`E_IN_USE`). `beforeunload` is not used: the user can still choose to stay on the page, and `pagehide` covers every real exit.
 
 ---
 
@@ -436,14 +440,14 @@ async function setTorch(track, on: boolean): Promise<'on' | 'off' | 'unsupported
 
 ```mermaid
 flowchart LR
-    Phone["Phone: debug page, later the measure page"] -->|"Wi-Fi, dev server only"| Vite["Vite plugin"]
+    Phone["Phone: debug page, from P7 the measure page"] -->|"Wi-Fi, dev server only"| Vite["Vite plugin"]
     Vite --> Raw["datasets/raw/ (Git-ignored)"]
     Raw --> Test["T5.6: MAE on real recordings"]
     Test --> Tune["Fix or tune, bump ALGORITHM_VERSION"]
     Tune --> Phone
 ```
 
-**Saved per session:** the `FrameSample` CSV (`t,r,g,b,rStd,clipRatio`), browser and camera label, torch state, FPS, date, `algorithmVersion`, and, if entered, the oximeter reading and the condition. From T6.7 also the app's own BPM, confidence and SQI. Never video, images or names.
+**Saved per session:** the `FrameSample` CSV (`t,r,g,b,rStd,clipRatio`), browser and camera label, torch state, FPS, date, `algorithmVersion`, and, if entered, the oximeter reading and the condition. Also how the session ended, with the app's own BPM, confidence and SQI. Never video, images or names.
 
 **When it is built:**
 

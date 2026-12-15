@@ -17,7 +17,7 @@
 | P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
 | P4 | Vision & Frame Sources | 14 | 25 | 🟨 Done on one iPhone (left: T4.10 on two more phones, optional T4.11–T4.12) |
 | P5 | Pipeline & Worker | 8 | 17 | 🟨 Code done (T5.8 performance check on a phone left) |
-| P6 | State Machine & Controller | 7 | 13 | ⬜ Not started |
+| P6 | State Machine & Controller | 7 | 13 | ✅ Done |
 | P7 | User Interface | 14 | 26.5 | ⬜ Not started |
 | P8 | Storage, History, Export | 6 | 9 | ⬜ Not started |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | ⬜ Not started |
@@ -72,7 +72,7 @@
 
 - [x] **T2.1** Write `docs/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
 - [x] **T2.2** Set up the Python environment: `research/requirements.txt`, venv, Jupyter · P:M · Est:0.5 · Deps:T0.7
-- [ ] **T2.3** Record ≥ 20 sessions of 30 s with the development recorder (T4.14) while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/raw/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T2.1, T4.14
+- [ ] **T2.3** Record ≥ 20 full measurements with the development recorder (T4.14) while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/raw/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T2.1, T4.14
   - *When:* together with P11, before T11.5. The recordings are used to improve the algorithm once the app is complete. T6.7 saves every measurement until then.
   - *Include:* rest and post-exercise; at least 2 devices; deliberately bad sessions (motion, pressure) labelled as such.
   - *Progress:* 24 deterministic synthetic pilot sessions (`datasets/synthetic/*.csv`, 18 clean + 6 bad) and `datasets/index.csv` generated via `research/generate_synthetic_dataset.py` so P2 notebooks & golden tests run end-to-end; real human + pulse oximeter recordings in `datasets/raw/` remain to be collected on physical hardware.
@@ -153,13 +153,13 @@
 
 ## P6: State Machine & Controller
 
-- [ ] **T6.1** `state/measurementMachine.ts`: states, events and a pure `transition()` (Implementation Plan §8) · P:M · Est:2 · Deps:T3.1
-- [ ] **T6.2** Exhaustive unit tests of the transition table, including invalid events (ignored) · P:M · Est:2 · Deps:T6.1
-- [ ] **T6.3** `state/measurementController.ts`: runs entry actions (camera, torch, worker, wake lock), timers (calibration, measurement, finger timeout, max session), and exposes signals for the UI · P:M · Est:4 · Deps:T6.1, T4.6, T5.5, T4.9
-- [ ] **T6.4** Global guards: `visibilitychange`, `pagehide`, and `beforeunload` trigger cleanup · P:M · Est:1 · Deps:T6.3
-- [ ] **T6.5** Controller tests with mocked services: **torch off and tracks stopped** on success, cancel, error and tab hide · P:M · Est:2 · Deps:T6.3, T6.4
-- [ ] **T6.6** Measurement progress pauses/resets correctly when the finger is removed · P:M · Est:1 · Deps:T6.3
-- [ ] **T6.7** Connect the development recorder to the controller, so with `npm run dev` **every real measurement** is saved, including failed and cancelled ones, together with the app's BPM, confidence, SQI and `algorithmVersion` · P:M · Est:1 · Deps:T4.13, T6.3
+- [x] **T6.1** `state/measurementMachine.ts`: states, events and a pure `transition()` (Implementation Plan §8) · P:M · Est:2 · Deps:T3.1
+- [x] **T6.2** Exhaustive unit tests of the transition table, including invalid events (ignored) · P:M · Est:2 · Deps:T6.1
+- [x] **T6.3** `state/measurementController.ts`: runs entry actions (camera, torch, worker, wake lock), timers (calibration, measurement, finger timeout, max session), and exposes signals for the UI · P:M · Est:4 · Deps:T6.1, T4.6, T5.5, T4.9
+- [x] **T6.4** Global guards: `visibilitychange` and `pagehide` trigger cleanup (`beforeunload` dropped, see Implementation Plan §8) · P:M · Est:1 · Deps:T6.3
+- [x] **T6.5** Controller tests with mocked services: **torch off and tracks stopped** on success, cancel, error and tab hide · P:M · Est:2 · Deps:T6.3, T6.4
+- [x] **T6.6** Measurement progress pauses/resets correctly when the finger is removed · P:M · Est:1 · Deps:T6.3
+- [x] **T6.7** Connect the development recorder to the controller, so with `npm run dev` **every real measurement** is saved, including failed and cancelled ones, together with the app's BPM, confidence, SQI and `algorithmVersion` · P:M · Est:1 · Deps:T4.13, T6.3
 
 ---
 

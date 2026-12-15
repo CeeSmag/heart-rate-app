@@ -5,9 +5,20 @@ import type { FrameSample, SourceInfo } from '@core/types';
 
 const ENDPOINT = '/__dev/recordings';
 
+/** What the app itself made of the recording. */
+export interface AppResult {
+  end: 'result' | 'retry' | 'error' | 'cancelled';
+  /** Retry reason or error code. */
+  detail: string;
+  bpm: number | null;
+  confidence: string;
+  sqi: number | null;
+}
+
 export interface Recording {
   samples: FrameSample[];
   source: SourceInfo;
+  app: AppResult;
 }
 
 export interface RecordingLabels {
@@ -28,10 +39,11 @@ async function send(method: string, url: string, body: unknown): Promise<string>
 }
 
 /** Returns the id of the stored recording. */
-export function saveRecording({ samples, source }: Recording): Promise<string> {
+export function saveRecording({ samples, source, app }: Recording): Promise<string> {
   return send('POST', ENDPOINT, {
     samples,
     source,
+    app,
     userAgent: navigator.userAgent,
     algorithmVersion: ALGORITHM_VERSION,
   });

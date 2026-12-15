@@ -28,6 +28,7 @@ const { samples } = generateSyntheticPpg({ hrBpm: 72, durationSec: 12 });
 const recording = {
   samples: samples.map((s) => ({ ...s, t: s.t + 5000 })),
   source: { width: 240, height: 320, torch: 'on', deviceLabel: 'Back Camera, "wide"' },
+  app: { end: 'result', detail: '', bpm: 72, confidence: 'high', sqi: 0.9 },
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)',
   algorithmVersion: '1.1.0',
 };
@@ -52,6 +53,7 @@ describe('development recorder (T4.13)', () => {
     expect(saved[10]?.r).toBeCloseTo(samples[10]?.r ?? 0, 4);
     const meta = JSON.parse(await read(`${body.id}.json`)) as Record<string, unknown>;
     expect(meta).toMatchObject({ torch: 'on', frame: '240x320', refBpm: null });
+    expect(meta.app).toEqual(recording.app);
     expect(meta.fps).toBeCloseTo(30, 3);
 
     const labels = { refBpm: 71, refDevice: 'oximeter', condition: 'rest' };
@@ -66,6 +68,7 @@ describe('development recorder (T4.13)', () => {
   it.each<[string, string, string, unknown, Record<string, string>]>([
     ['no samples', 'POST', '/', { ...recording, samples: [] }, {}],
     ['a broken sample', 'POST', '/', { ...recording, samples: [samples[0], { t: 'x' }] }, {}],
+    ['an unknown app result', 'POST', '/', { ...recording, app: { end: 'x' } }, {}],
     ['broken JSON', 'POST', '/', '{', {}],
     ['another content type', 'POST', '/', recording, { 'content-type': 'text/plain' }],
     ['another website', 'POST', '/', recording, { origin: 'https://evil.example' }],
