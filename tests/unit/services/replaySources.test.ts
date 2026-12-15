@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameSample } from '@core/types';
 import { FingerDetector } from '@core/vision/fingerDetector';
-import { parseSamplesCsv, RecordedFrameSource } from '@services/frameSource/RecordedFrameSource';
+import { generateSyntheticPpg } from '@core/dsp/index';
+import { formatSamplesCsv, parseSamplesCsv } from '@core/samplesCsv';
+import { RecordedFrameSource } from '@services/frameSource/RecordedFrameSource';
 import { SyntheticFrameSource } from '@services/frameSource/SyntheticFrameSource';
 
 const at = (t: number): FrameSample => ({ t, r: 180, g: 40, b: 20, rStd: 8, clipRatio: 0 });
@@ -108,5 +110,17 @@ describe('SyntheticFrameSource (T4.8)', () => {
     expect(info.nominalFps).toBeCloseTo(30, 6);
     expect(count).toBe(150);
     expect(present).toBe(true);
+  });
+});
+
+describe('samples CSV', () => {
+  it('survives a round trip, with times starting at 0', () => {
+    const { samples } = generateSyntheticPpg({ hrBpm: 72, durationSec: 1 });
+    const shifted = samples.map((s) => ({ ...s, t: s.t + 5000 }));
+    const read = parseSamplesCsv(formatSamplesCsv(shifted));
+    expect(read).toHaveLength(samples.length);
+    expect(read[0]?.t).toBe(0);
+    expect(read[9]?.t).toBeCloseTo(samples[9]?.t ?? NaN, 2);
+    expect(read[9]?.r).toBeCloseTo(samples[9]?.r ?? NaN, 4);
   });
 });

@@ -18,7 +18,7 @@
 | P4 | Vision & Frame Sources | 14 | 25 | 🟨 Done on one iPhone (left: T4.10 on two more phones, optional T4.11–T4.12) |
 | P5 | Pipeline & Worker | 8 | 17 | 🟨 Code done (T5.8 performance check on a phone left) |
 | P6 | State Machine & Controller | 7 | 13 | ✅ Done |
-| P7 | User Interface | 14 | 26.5 | ⬜ Not started |
+| P7 | User Interface | 14 | 26.5 | 🟨 Built (left: the milestone check on a real phone) |
 | P8 | Storage, History, Export | 6 | 9 | ⬜ Not started |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | ⬜ Not started |
 | P10 | Test Automation & Perf | 8 | 16 | ⬜ Not started |
@@ -165,20 +165,21 @@
 
 ## P7: User Interface
 
-- [ ] **T7.1** Design tokens and base CSS (dark theme, mobile-first, reduced-motion) · P:M · Est:2 · Deps:T0.2
-- [ ] **T7.2** Low-fi wireframes for all pages (paper or Figma); quick review · P:S · Est:2 · Deps:–
-- [ ] **T7.3** Hash router and app shell (header, footer disclaimer) · P:M · Est:1.5 · Deps:T0.2
-- [ ] **T7.4** Base components: `Button`, `StatusBanner` (aria-live), `ErrorView`, `Disclaimer` · P:M · Est:2 · Deps:T7.1
-- [ ] **T7.5** `WaveformCanvas`: ring-buffered, throttled to ~30 FPS, DPR-aware · P:M · Est:2.5 · Deps:T7.1
-- [ ] **T7.6** `ProgressRing`, `QualityMeter` (colour + text), `ConfidenceBadge` · P:M · Est:2 · Deps:T7.1
-- [ ] **T7.7** `OnboardingPage`: 3-step guide (finger over **camera and flash**, gentle pressure, hold still); shown on first launch · P:M · Est:2 · Deps:T7.4
-- [ ] **T7.8** `HomePage`: last result, Measure button, history link · P:M · Est:1.5 · Deps:T7.3
-- [ ] **T7.9** `MeasurePage`: wires the controller signals to banner, waveform, ring, quality and live BPM; Cancel button · P:M · Est:3 · Deps:T6.3, T7.5, T7.6
-- [ ] **T7.10** Live hints mapping (Implementation Plan §10.3) · P:M · Est:1 · Deps:T7.9
-- [ ] **T7.11** `ResultPage` and retry view with tips · P:M · Est:1.5 · Deps:T7.6
-- [ ] **T7.12** Error views for every `AppError` code, with recovery actions (e.g. how to re-enable camera permission) · P:M · Est:2 · Deps:T4.3, T7.4
-- [ ] **T7.13** `DebugPage` (`?debug=1`): raw/filtered plots, spectrum, FPS, config overrides via URL, CSV recorder · P:S · Est:3 · Deps:T7.5, T5.5
-- [ ] **T7.14** Haptic feedback on start/end (`navigator.vibrate`) when supported · P:C · Est:0.5 · Deps:T7.9
+- [x] **T7.1** Design tokens and base CSS (dark theme, mobile-first, reduced-motion) · P:M · Est:2 · Deps:T0.2
+- [x] **T7.2** Low-fi wireframes for all pages (paper or Figma); quick review · P:S · Est:2 · Deps:–
+  - *Note:* done as a review of the real screens at four phone sizes instead of drawings.
+- [x] **T7.3** Hash router and app shell (header, footer disclaimer) · P:M · Est:1.5 · Deps:T0.2
+- [x] **T7.4** Base components: `Button`, `StatusBanner` (aria-live), `ErrorView`, `Disclaimer` · P:M · Est:2 · Deps:T7.1
+- [x] **T7.5** `WaveformCanvas`: ring-buffered, throttled to ~30 FPS, DPR-aware · P:M · Est:2.5 · Deps:T7.1
+- [x] **T7.6** `ProgressRing`, `QualityMeter` (colour + text), `ConfidenceBadge` · P:M · Est:2 · Deps:T7.1
+- [x] **T7.7** `OnboardingPage`: 3-step guide (finger over **camera and flash**, gentle pressure, hold still); shown on first launch · P:M · Est:2 · Deps:T7.4
+- [x] **T7.8** Home screen: last result, Measure button (the history link comes with T8.3) · P:M · Est:1.5 · Deps:T7.3
+- [x] **T7.9** `MeasurePage`: wires the controller signals to banner, waveform, ring, quality and live BPM; Cancel button · P:M · Est:3 · Deps:T6.3, T7.5, T7.6
+- [x] **T7.10** Live hints mapping (Implementation Plan §10.3) · P:M · Est:1 · Deps:T7.9
+- [x] **T7.11** Result screen and retry view with tips · P:M · Est:1.5 · Deps:T7.6
+- [x] **T7.12** Error views for every `AppError` code, with recovery actions (e.g. how to re-enable camera permission) · P:M · Est:2 · Deps:T4.3, T7.4
+- [x] **T7.13** `DebugPage` (`?debug=1`): raw/filtered plots, spectrum, FPS, config overrides via URL, CSV recorder · P:S · Est:3 · Deps:T7.5, T5.5
+- [x] **T7.14** Haptic feedback on start/end (`navigator.vibrate`) when supported · P:C · Est:0.5 · Deps:T7.9
 - [ ] **T7.x Milestone:** a **full measurement works on a real phone without dev tools** (internal demo) ✅
 
 ---

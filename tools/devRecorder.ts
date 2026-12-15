@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { measureTiming } from '../src/core/dsp/resample.ts';
+import { formatSamplesCsv } from '../src/core/samplesCsv.ts';
 import type { FrameSample } from '../src/core/types';
 import type { AppResult } from '../src/services/devRecorder';
 
@@ -142,12 +143,8 @@ async function create(dir: string, body: Json): Promise<Metadata> {
     app: parseAppResult(body.app),
     ...parseLabels({}),
   };
-  const t0 = samples[0]?.t ?? 0;
-  const lines = samples.map((s) =>
-    COLUMNS.map((c) => (c === 't' ? (s.t - t0).toFixed(3) : s[c].toFixed(5))).join(','),
-  );
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, `${meta.id}.csv`), [COLUMNS.join(','), ...lines].join('\n') + '\n');
+  await writeFile(join(dir, `${meta.id}.csv`), formatSamplesCsv(samples));
   await writeMetadata(dir, meta);
   return meta;
 }

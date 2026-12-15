@@ -3,34 +3,6 @@ import { defaultConfig } from '@core/config';
 import { measureTiming } from '@core/dsp/index';
 import type { FrameSample, FrameSource, SourceInfo } from '@core/types';
 
-const COLUMNS = ['t', 'r', 'g', 'b', 'rStd', 'clipRatio'] as const;
-
-/** Parse the CSV written by the spike recorder and used in `datasets/`. */
-export function parseSamplesCsv(csv: string): FrameSample[] {
-  const [header = '', ...lines] = csv.trim().split(/\r?\n/);
-  const names = header.split(',').map((name) => name.trim());
-  const missing = COLUMNS.filter((c) => !names.includes(c));
-  if (missing.length > 0) throw new Error(`CSV is missing column(s): ${missing.join(', ')}`);
-
-  return lines.map((line, i) => {
-    const cells = line.split(',');
-    const read = (column: (typeof COLUMNS)[number]) => {
-      const cell = cells[names.indexOf(column)]?.trim();
-      const value = cell ? Number(cell) : NaN;
-      if (!Number.isFinite(value)) throw new Error(`CSV line ${i + 2}: "${column}" is no number`);
-      return value;
-    };
-    return {
-      t: read('t'),
-      r: read('r'),
-      g: read('g'),
-      b: read('b'),
-      rStd: read('rStd'),
-      clipRatio: read('clipRatio'),
-    };
-  });
-}
-
 /**
  * - `realtime`: samples arrive at their recorded pace after `start()` resolves.
  * - `fast`: every sample is delivered before `start()` resolves.

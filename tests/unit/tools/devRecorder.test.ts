@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { generateSyntheticPpg } from '@core/dsp/index';
-import { parseSamplesCsv } from '@services/frameSource/RecordedFrameSource';
+import { parseSamplesCsv } from '@core/samplesCsv';
 import { recordingHandler } from '../../../tools/devRecorder';
 
 let dir: string;

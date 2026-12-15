@@ -1,5 +1,6 @@
 // Development only: stores a finished recording, then asks for the true heart rate (T4.14).
 import { useEffect, useState } from 'preact/hooks';
+import '@ui/styles/debug.css';
 import { labelRecording, saveRecording, type Recording } from '@services/devRecorder';
 
 export function RecordingForm({ recording }: { recording: Recording }) {

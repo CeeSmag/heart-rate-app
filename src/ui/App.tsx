@@ -1,21 +1,77 @@
-import { ALGORITHM_VERSION } from '@core/config';
+import { effect } from '@preact/signals';
+import { useEffect, useState } from 'preact/hooks';
+import type { Recording } from '@services/devRecorder';
+import { setGuideSeen, wasGuideSeen } from '@services/settings.service';
+import { toRecording } from '@state/devRecording';
+import { MeasurementController } from '@state/measurementController';
+import { RecordingForm } from '@ui/components/RecordingForm';
 import { DebugPage } from '@ui/pages/DebugPage';
+import { MeasurePage } from '@ui/pages/MeasurePage';
+import { OnboardingPage } from '@ui/pages/OnboardingPage';
 
-// placeholder shell, real pages come in P7
 export function App() {
-  if (new URLSearchParams(location.search).get('debug') === '1') return <DebugPage />;
+  const debug = new URLSearchParams(location.search).get('debug') === '1';
+  return debug ? <DebugPage /> : <MeasureApp />;
+}
 
-  return (
-    <main class="app">
-      <h1>Heart Rate</h1>
-      <p>Project skeleton is up. Core DSP library and P1 camera spike are ready.</p>
-      <p>
-        <a href="/spike/">Open P1 Camera &amp; Torch Spike →</a>
-      </p>
-      <p class="muted">algorithm v{ALGORITHM_VERSION}</p>
-      <footer class="muted">
-        Not a medical device. Not intended to diagnose, treat or prevent any condition.
-      </footer>
-    </main>
+function MeasureApp() {
+  const [hash, setHash] = useState(location.hash);
+  const [guideSeen, setSeen] = useState(wasGuideSeen);
+  const [recording, setRecording] = useState<Recording | null>(null);
+  const [controller] = useState(
+    () =>
+      new MeasurementController(
+        import.meta.env.DEV ? { onSessionEnd: (s) => setRecording(toRecording(s)) } : {},
+      ),
   );
+
+  useEffect(() => {
+    const onHashChange = () => setHash(location.hash);
+    window.addEventListener('hashchange', onHashChange);
+    const releaseBackButton = cancelWithBackButton(controller);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      releaseBackButton();
+      controller.dispose();
+    };
+  }, [controller]);
+
+  if (hash === '#/onboarding' || !guideSeen) {
+    const onDone = () => {
+      setGuideSeen();
+      setSeen(true);
+      location.hash = '#/';
+    };
+    return <OnboardingPage onDone={onDone} />;
+  }
+  return (
+    <MeasurePage controller={controller}>
+      {import.meta.env.DEV && recording && <RecordingForm recording={recording} />}
+    </MeasurePage>
+  );
+}
+
+/**
+ * A measurement gets its own history entry, so the phone's back button returns to the home screen
+ * instead of leaving the app. The address stays the same, because changing it makes iPhones ask
+ * for the camera again when the app runs from the home screen.
+ */
+function cancelWithBackButton(controller: MeasurementController): () => void {
+  const onEntry = () => (history.state as { measuring?: true } | null)?.measuring === true;
+  const onPopState = () => {
+    if (onEntry()) return;
+    controller.cancel();
+    controller.close();
+  };
+  history.replaceState(null, ''); // after a reload nothing is being measured
+  window.addEventListener('popstate', onPopState);
+  const stopWatching = effect(() => {
+    const { name } = controller.state.value;
+    if (name === 'requesting' && !onEntry()) history.pushState({ measuring: true }, '');
+    if (name === 'idle' && onEntry()) history.back();
+  });
+  return () => {
+    window.removeEventListener('popstate', onPopState);
+    stopWatching();
+  };
 }

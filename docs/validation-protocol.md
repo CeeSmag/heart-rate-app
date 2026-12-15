@@ -30,7 +30,7 @@ Use at least **2 distinct smartphones** when available, and note approximate Fit
 
 1. On the development computer, run `npm run dev`. Its firewall must allow TCP port 5173 from the local network.
 2. Place the reference pulse oximeter on the non-dominant hand and wait ~10 s for a steady reading.
-3. On the test phone (same Wi-Fi), open `https://<lan-ip>:5173/?debug=1` and accept the certificate warning.
+3. On the test phone (same Wi-Fi), open `https://<lan-ip>:5173/?debug=1` (the normal app at `/` records as well) and accept the certificate warning.
 4. Tap **Start camera**, then rest the dominant index fingertip gently over both the camera lens and the flash until **Finger** says `yes`.
 5. Hold still and breathe normally (unless recording a deliberately bad session). The measurement ends by itself after 23 s of steady finger contact, or after 60 s in total. Cancelled and failed measurements are saved too.
 6. Note the reference BPM on the pulse oximeter during the recording.

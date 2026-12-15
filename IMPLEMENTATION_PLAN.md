@@ -440,7 +440,7 @@ async function setTorch(track, on: boolean): Promise<'on' | 'off' | 'unsupported
 
 ```mermaid
 flowchart LR
-    Phone["Phone: debug page, from P7 the measure page"] -->|"Wi-Fi, dev server only"| Vite["Vite plugin"]
+    Phone["Phone: measure page or debug page"] -->|"Wi-Fi, dev server only"| Vite["Vite plugin"]
     Vite --> Raw["datasets/raw/ (Git-ignored)"]
     Raw --> Test["T5.6: MAE on real recordings"]
     Test --> Tune["Fix or tune, bump ALGORITHM_VERSION"]
@@ -474,16 +474,25 @@ Collecting data from the released app is a separate decision. It would need opt-
 ### 10.1 Routes / Pages (hash router, no library)
 | Route | Page | Contents |
 |---|---|---|
-| `#/` | `HomePage` | Last result, "Measure" button, link to history, disclaimer footer |
+| `#/` | `MeasurePage` | Everything from start to result, see below |
 | `#/onboarding` | `OnboardingPage` | 3-step illustrated guide (shown on first launch) |
-| `#/measure` | `MeasurePage` | Hidden `<video>`, status banner, `WaveformCanvas`, `ProgressRing`, `QualityMeter`, live BPM, Cancel |
-| `#/result` | `ResultPage` | BPM, confidence badge, actions, disclaimer |
 | `#/history` | `HistoryPage` | List and sparkline; delete all; CSV export |
 | `#/about` | `AboutPage` | How it works, privacy, version, disclaimer |
-| `#/debug` | `DebugPage` | Raw/filtered plots, spectrum, FPS, config overrides, CSV recorder (enabled with `?debug=1`) |
+| `/?debug=1` | `DebugPage` | Raw/filtered plots, spectrum, FPS, CSV download, config overrides such as `&timing.measurementSec=10` |
+
+**`MeasurePage` follows the measurement state, not the address.** There is no result page to reload into without a result, and the camera view stays in place between screens:
+
+| Screen | States (§8) | Contents |
+|---|---|---|
+| Home | `idle`, `stopping` | Disc as the "Measure" button, last result, link to the guide, disclaimer |
+| Live | `requesting` to `finalizing` | Hint, disc with the camera view and live BPM, progress ring, `WaveformCanvas`, signal level, time left, Cancel |
+| Result | `result` | Disc with the BPM, confidence, Measure again, Done, disclaimer |
+| Problem | `retry`, `error` | What went wrong, what to do, Try again or Reload, Back |
+
+A measurement gets its own history entry with the same address, so the phone's back button cancels it instead of leaving the app. The address itself must not change during a measurement: in an app opened from the home screen, WebKit then asks for the camera again.
 
 ### 10.2 Components
-`Button`, `StatusBanner` (`aria-live="polite"`), `WaveformCanvas`, `SpectrumCanvas`, `ProgressRing`, `QualityMeter` (colour **and** text label), `ConfidenceBadge`, `Disclaimer`, `ErrorView`.
+`LightDisc` (camera view, progress ring and the number inside), `WaveformCanvas`, `SignalLevel` (bars **and** a word, for signal quality and confidence), `Disclaimer`, `Plot` (debug page). All texts for hints, results and errors are in `ui/lib/messages.ts`.
 
 ### 10.3 Live Hints Mapping
 | Condition | Hint |
@@ -493,10 +502,10 @@ Collecting data from the released app is a separate decision. It would need opt-
 | `finger.reason = 'non-uniform'` | "Cover the whole lens." |
 | `finger.reason = 'saturated'` | "Press a little more gently." |
 | `motionPenalty > 0.5` | "Hold still." |
-| `torch = 'unsupported'` | "Flash not available. Measure near a bright lamp." |
+| `torch` is not `on` | "Cover the camera with your fingertip and hold it close to a bright lamp." |
 
 ### 10.4 Styling
-Plain CSS with custom properties (design tokens), mobile-first, dark theme by default (it also reduces glare), and support for `prefers-reduced-motion`.
+Plain CSS with custom properties (design tokens), mobile-first, dark theme (it also reduces glare), and support for `prefers-reduced-motion`. The idea is light through a fingertip: a deep wine ground and one glowing disc, which turns into the camera view while measuring. Everything else stays quiet. The system font is used (rounded on iPhones), so nothing has to be downloaded. Every button must fit without scrolling at 393 × 640, the space an iPhone browser leaves between its bars.
 
 ### 10.5 i18n
 `src/ui/i18n/{en,tr}.json` plus a tiny `t(key)` helper. Language is detected from `navigator.language`.

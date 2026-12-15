@@ -44,7 +44,7 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 | P4 | Frame processing, finger detection | 🟨 Done on iPhone (two more phones left) |
 | P5 | Full pipeline in a Web Worker | 🟨 Code done (phone performance check left) |
 | P6 | Measurement state machine | ✅ Done |
-| P7 | User interface | ⬜ |
+| P7 | User interface | 🟨 Built (phone check left) |
 | P8–P10 | History, PWA, accessibility, test automation | ⬜ |
 | P11 | Accuracy validation | ⬜ |
 | P12 | Release v1.0 | ⬜ |

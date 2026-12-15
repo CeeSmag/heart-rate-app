@@ -2,7 +2,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HrPipeline } from '@core/pipeline/hrPipeline';
-import { parseSamplesCsv, RecordedFrameSource } from '@services/frameSource/RecordedFrameSource';
+import { parseSamplesCsv } from '@core/samplesCsv';
+import { RecordedFrameSource } from '@services/frameSource/RecordedFrameSource';
 
 interface Row {
   file: string;

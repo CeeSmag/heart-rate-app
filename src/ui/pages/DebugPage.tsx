@@ -1,14 +1,25 @@
-// Live view of a measurement for phone checks (T4.10). Open with `?debug=1`. With the dev server,
-// every camera measurement is also recorded (T6.7). Plots and config overrides come with T7.13.
-import { useEffect, useRef, useState } from 'preact/hooks';
-import type { FrameSource } from '@core/types';
+// Live view of a measurement for phone checks and tuning (T4.10, T7.13). Open with `?debug=1`,
+// optionally with config overrides such as `&timing.measurementSec=10`. With the dev server,
+// every camera measurement is also recorded (T6.7).
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { AppConfig } from '@core/config';
+import { powerSpectrum, resampleUniform } from '@core/dsp/index';
+import { conditionSignal } from '@core/pipeline/analyzeWindow';
+import { formatSamplesCsv } from '@core/samplesCsv';
+import type { FrameSample, FrameSource } from '@core/types';
 import type { Recording } from '@services/devRecorder';
 import { CameraFrameSource } from '@services/frameSource/CameraFrameSource';
 import { SyntheticFrameSource } from '@services/frameSource/SyntheticFrameSource';
 import { toRecording } from '@state/devRecording';
-import { MeasurementController } from '@state/measurementController';
+import { MeasurementController, type FinishedSession } from '@state/measurementController';
 import type { MeasurementState } from '@state/measurementMachine';
+import { Plot } from '@ui/components/Plot';
 import { RecordingForm } from '@ui/components/RecordingForm';
+import { configFromUrl } from '@ui/lib/configFromUrl';
+import '@ui/styles/debug.css';
+
+/** End of the spectrum plot, 240 BPM. */
+const MAX_HZ = 4;
 
 function describe(state: MeasurementState): string {
   switch (state.name) {
@@ -35,23 +46,64 @@ function describe(state: MeasurementState): string {
   }
 }
 
+/** Raw red, filtered red and its spectrum over the last analysis window. */
+function analyze(samples: FrameSample[], cfg: AppConfig) {
+  const { resampleHz } = cfg.signal;
+  const { x } = resampleUniform(
+    Float64Array.from(samples, (s) => s.t),
+    Float64Array.from(samples, (s) => s.r),
+    resampleHz,
+  );
+  if (x.length < 2 * resampleHz) return null;
+  const { filtered } = conditionSignal(x, cfg);
+  const { f, p } = powerSpectrum(filtered, resampleHz, cfg.spectrum.nfft);
+  return {
+    raw: x,
+    filtered,
+    spectrum: p.slice(
+      0,
+      f.findIndex((hz) => hz > MAX_HZ),
+    ),
+  };
+}
+
+function downloadCsv(samples: FrameSample[]) {
+  const url = URL.createObjectURL(new Blob([formatSamplesCsv(samples)], { type: 'text/csv' }));
+  const name = `heart-rate-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function DebugPage() {
+  const [{ config, applied, ignored }] = useState(() => configFromUrl(location.search));
+  const recent = useRef<FrameSample[]>([]);
+  const [finished, setFinished] = useState<FinishedSession | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const source = useRef<FrameSource | null>(null);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [lockMessage, setLockMessage] = useState('');
   const [controller] = useState(
     () =>
-      new MeasurementController(
-        import.meta.env.DEV ? { onSessionEnd: (s) => setRecording(toRecording(s)) } : {},
-      ),
+      new MeasurementController({
+        config,
+        onSessionEnd: (session) => {
+          setFinished(session);
+          if (!import.meta.env.DEV) return;
+          const next = toRecording(session);
+          // Say so if the app's own result was not made with the default config.
+          if (next) next.app.detail = [next.app.detail, ...applied].filter(Boolean).join(' ');
+          setRecording(next);
+        },
+      }),
   );
   useEffect(() => () => controller.dispose(), [controller]);
 
   function start(next: FrameSource) {
     source.current = next;
     setRecording(null);
+    setFinished(null);
     setLockMessage('');
+    recent.current = [];
     controller.start(next);
   }
 
@@ -66,6 +118,13 @@ export function DebugPage() {
   const info = controller.info.value;
   const s = controller.sample.value;
   const update = controller.update.value;
+  if (s && s !== recent.current.at(-1)) recent.current.push(s);
+  const plots = useMemo(() => {
+    const last = recent.current.at(-1)?.t ?? 0;
+    const windowMs = config.timing.windowSec * 1000;
+    recent.current = recent.current.filter((r) => r.t > last - windowMs);
+    return update && analyze(recent.current, config);
+  }, [update, config]);
   const finger = update?.finger;
   const latest = update?.latest;
   const rows: [string, string | null | undefined][] = [
@@ -85,9 +144,11 @@ export function DebugPage() {
   ];
 
   return (
-    <main class="app">
+    <main class="screen">
       <h1>Debug</h1>
       <p role="status">{describe(state)}</p>
+      {applied.length > 0 && <p>Changed settings: {applied.join(', ')}</p>}
+      {ignored.length > 0 && <p>Unknown settings, not used: {ignored.join(', ')}</p>}
       {lockMessage && <p>{lockMessage}</p>}
       <div class="debug-actions">
         <button
@@ -110,6 +171,13 @@ export function DebugPage() {
         <button type="button" disabled={!running} onClick={controller.cancel}>
           Stop
         </button>
+        <button
+          type="button"
+          disabled={!finished?.samples.length}
+          onClick={() => downloadCsv(finished?.samples ?? [])}
+        >
+          Save CSV
+        </button>
       </div>
       {import.meta.env.DEV && recording && <RecordingForm recording={recording} />}
       <dl class="debug-values">
@@ -120,6 +188,21 @@ export function DebugPage() {
           </div>
         ))}
       </dl>
+      {plots && (
+        <>
+          <Plot label={`Red, last ${config.timing.windowSec} s`} y={plots.raw} />
+          <Plot label="Filtered" y={plots.filtered} />
+          <Plot
+            label={`Spectrum, 0 to ${MAX_HZ * 60} BPM`}
+            y={plots.spectrum}
+            fromZero
+            marker={latest && latest.bpmFft / 60 / MAX_HZ}
+          />
+        </>
+      )}
+      <p>
+        <a href="/">Open the app</a> <a href="/spike/">Open the camera test</a>
+      </p>
       <video ref={video} class="debug-preview" muted playsInline />
     </main>
   );

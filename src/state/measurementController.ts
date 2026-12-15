@@ -1,8 +1,14 @@
 // Runs a measurement: camera, torch, worker, wake lock and timers around the state machine
 // (T6.3, IMPLEMENTATION_PLAN.md §8). The UI reads the signals and calls start/cancel/close.
 import { computed, signal } from '@preact/signals';
-import { defaultConfig } from '@core/config';
-import type { FrameSample, FrameSource, PipelineUpdate, SourceInfo } from '@core/types';
+import { defaultConfig, type AppConfig } from '@core/config';
+import type {
+  FrameSample,
+  FrameSource,
+  MeasurementResult,
+  PipelineUpdate,
+  SourceInfo,
+} from '@core/types';
 import { DspClient, type DspClientOptions } from '@services/dspClient';
 import {
   CameraInUseError,
@@ -28,7 +34,15 @@ export interface FinishedSession {
   end: MeasurementState;
 }
 
+export interface LastResult {
+  bpm: number;
+  confidence: MeasurementResult['confidence'];
+  /** Wall clock time in ms. */
+  at: number;
+}
+
 export interface ControllerOptions {
+  config?: AppConfig;
   createClient?: (options: DspClientOptions) => Pick<DspClient, 'push' | 'finalize' | 'close'>;
   keepScreenOn?: typeof keepScreenOn;
   /** Development only: samples are kept in memory only if this is set. */
@@ -51,14 +65,18 @@ export class MeasurementController {
   private readonly _sample = signal<FrameSample | null>(null);
   private readonly _info = signal<SourceInfo | null>(null);
 
+  private readonly _lastResult = signal<LastResult | null>(null);
+  readonly config: AppConfig;
+
   readonly state = computed(() => this._state.value);
   /** Finger, live heart rate and waveform, about ten times per second while the camera is on. */
   readonly update = computed(() => this._update.value);
   readonly sample = computed(() => this._sample.value);
   readonly info = computed(() => this._info.value);
+  readonly lastResult = computed(() => this._lastResult.value);
   /** Share of the measuring time that is done, 0..1. Back to 0 when the finger is lifted. */
   readonly progress = computed(() => {
-    const { calibrationSec, measurementSec } = defaultConfig.timing;
+    const { calibrationSec, measurementSec } = this.config.timing;
     const measured = (this._update.value?.fingerSec ?? 0) - calibrationSec;
     return Math.min(1, Math.max(0, measured / measurementSec));
   });
@@ -71,6 +89,7 @@ export class MeasurementController {
   private stallTimer: Timer | undefined;
 
   constructor(private readonly options: ControllerOptions = {}) {
+    this.config = options.config ?? defaultConfig;
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('pagehide', this.cancel);
   }
@@ -110,6 +129,7 @@ export class MeasurementController {
     const session: Session = {
       source,
       client: createClient({
+        config: this.config,
         onUpdate: ifCurrent((update) => this.onUpdate(update)),
         onError: ifCurrent((error) => this.send({ type: 'FAIL', error })),
       }),
@@ -126,7 +146,7 @@ export class MeasurementController {
       if (this.session !== session || this._state.value.name !== 'requesting') return;
       session.info = info;
       this._info.value = info;
-      const { maxSessionSec } = defaultConfig.ui;
+      const { maxSessionSec } = this.config.ui;
       this.sessionTimer = setTimeout(() => this.send({ type: 'DONE' }), maxSessionSec * 1000);
       this.watchForStall();
       this.send({ type: 'READY' });
@@ -150,7 +170,7 @@ export class MeasurementController {
       this.send({ type: 'FINGER_OFF' });
       return;
     }
-    const { calibrationSec, measurementSec } = defaultConfig.timing;
+    const { calibrationSec, measurementSec } = this.config.timing;
     this.send({ type: 'FINGER_ON' });
     if (update.fingerSec >= calibrationSec) this.send({ type: 'CALIBRATED' });
     if (update.fingerSec >= calibrationSec + measurementSec) this.send({ type: 'DONE' });
@@ -179,7 +199,7 @@ export class MeasurementController {
       case 'waitingFinger':
         this.stateTimer = setTimeout(() => {
           this.send({ type: 'FAIL', error: new FingerTimeoutError('No finger on the camera.') });
-        }, defaultConfig.ui.fingerTimeoutSec * 1000);
+        }, this.config.ui.fingerTimeoutSec * 1000);
         break;
       case 'finalizing':
         this.releaseCamera();
@@ -192,6 +212,10 @@ export class MeasurementController {
       case 'result':
       case 'retry':
       case 'error':
+        if (state.name === 'result') {
+          const { bpm, confidence } = state.result;
+          this._lastResult.value = { bpm, confidence, at: Date.now() };
+        }
         this.releaseCamera();
         this.endSession(state);
         break;
@@ -216,7 +240,7 @@ export class MeasurementController {
       (outcome) => {
         if (this.session !== session) return;
         const fps = this._update.value?.fps ?? 0;
-        if (outcome.result === null && fps < defaultConfig.signal.minFps) {
+        if (outcome.result === null && fps < this.config.signal.minFps) {
           const error = new LowFrameRateError(`Only ${fps.toFixed(0)} frames per second.`);
           this.send({ type: 'FAIL', error });
         } else {
