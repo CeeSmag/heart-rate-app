@@ -15,7 +15,7 @@
 | P1 | Technical Spike | 8 | 11 | 🟨 Code & ADRs done (T1.7 physical phone test left) |
 | P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings left) |
 | P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
-| P4 | Vision & Frame Sources | 12 | 21 | ⬜ Not started |
+| P4 | Vision & Frame Sources | 12 | 21 | 🟨 Code done (T4.10 phone check and optional T4.11–T4.12 left) |
 | P5 | Pipeline & Worker | 8 | 17 | ⬜ Not started |
 | P6 | State Machine & Controller | 6 | 12 | ⬜ Not started |
 | P7 | User Interface | 14 | 26.5 | ⬜ Not started |
@@ -111,17 +111,18 @@
 
 ## P4: Vision & Frame Sources
 
-- [ ] **T4.1** `vision/roi.ts`: `reduceRoi(pixels, w, h)` returns mean RGB, rStd and clipRatio in a single pass · P:M · Est:1.5 · Deps:T3.1
-- [ ] **T4.2** `vision/fingerDetector.ts`: rules plus `reason`, and a debouncer (N consecutive frames) · P:M · Est:2 · Deps:T4.1
+- [x] **T4.1** `vision/roi.ts`: `reduceRoi(pixels, w, h)` returns mean RGB, rStd and clipRatio in a single pass · P:M · Est:1.5 · Deps:T3.1
+- [x] **T4.2** `vision/fingerDetector.ts`: rules plus `reason`, and a debouncer (N consecutive frames) · P:M · Est:2 · Deps:T4.1
   - *Done when:* a truth-table test covers red / dark / normal scene / saturated / non-uniform.
-- [ ] **T4.3** `services/errors.ts`: `AppError` hierarchy and `mapMediaError()` (Implementation Plan §12) · P:M · Est:1 · Deps:T3.1
-- [ ] **T4.4** `services/camera.service.ts`: secure-context check, `getUserMedia`, torch-capable back-camera selection, optional exposure/WB lock, idempotent `stop()` · P:M · Est:3 · Deps:T1.8, T4.3
-- [ ] **T4.5** `services/torch.service.ts`: `setTorch(track, on)` returns `'on'|'off'|'unsupported'|'failed'` · P:M · Est:1 · Deps:T4.4
-- [ ] **T4.6** `services/frameSource/CameraFrameSource.ts`: `requestVideoFrameCallback` loop with rAF fallback, 64×64 canvas (`willReadFrequently`), duplicate-frame skipping · P:M · Est:3 · Deps:T4.1, T4.4, T4.5
-- [ ] **T4.7** `services/frameSource/RecordedFrameSource.ts`: CSV replay (real-time or fast mode) · P:M · Est:2 · Deps:T3.1
-- [ ] **T4.8** `services/frameSource/SyntheticFrameSource.ts`: wraps `syntheticPpg` · P:S · Est:1 · Deps:T3.3
-- [ ] **T4.9** `services/wakeLock.service.ts`: Screen Wake Lock with silent fallback · P:S · Est:0.5 · Deps:–
+- [x] **T4.3** `services/errors.ts`: `AppError` hierarchy and `mapMediaError()` (Implementation Plan §12) · P:M · Est:1 · Deps:T3.1
+- [x] **T4.4** `services/camera.service.ts`: secure-context check, `getUserMedia`, torch-capable back-camera selection, optional exposure/WB lock, idempotent `stop()` · P:M · Est:3 · Deps:T1.8, T4.3
+- [x] **T4.5** `services/torch.service.ts`: `setTorch(track, on)` returns `'on'|'off'|'unsupported'|'failed'` · P:M · Est:1 · Deps:T4.4
+- [x] **T4.6** `services/frameSource/CameraFrameSource.ts`: `requestVideoFrameCallback` loop with rAF fallback, 64×64 canvas (`willReadFrequently`), duplicate-frame skipping · P:M · Est:3 · Deps:T4.1, T4.4, T4.5
+- [x] **T4.7** `services/frameSource/RecordedFrameSource.ts`: CSV replay (real-time or fast mode) · P:M · Est:2 · Deps:T3.1
+- [x] **T4.8** `services/frameSource/SyntheticFrameSource.ts`: wraps `syntheticPpg` · P:S · Est:1 · Deps:T3.3
+- [x] **T4.9** `services/wakeLock.service.ts`: Screen Wake Lock with silent fallback · P:S · Est:0.5 · Deps:–
 - [ ] **T4.10** Manual check on 3 phones: the debug page shows live samples and the finger status flips correctly · P:M · Est:3 · Deps:T4.6
+  - *How:* open `/?debug=1` on the phone, tap **Start camera**, then cover and uncover the lens.
 - [ ] **T4.11** *(optional)* HSI finger detection: convert the ROI mean colour to HSI and threshold hue/saturation/intensity (G&W Ch. 6); compare with the R/G rule on the dataset · P:C · Est:1.5 · Deps:T4.2, T2.3
 - [ ] **T4.12** *(optional)* Otsu threshold on the ROI red-channel histogram as a finger-coverage measure (G&W Ch. 10); compare with the fixed `minRed` rule · P:C · Est:1.5 · Deps:T4.1, T2.3
 

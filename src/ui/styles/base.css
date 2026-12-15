@@ -28,3 +28,38 @@ body {
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+.debug-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.debug-actions button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+}
+
+.debug-values > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid #252b36;
+}
+
+.debug-values dt {
+  color: var(--muted);
+}
+
+.debug-values dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.debug-preview {
+  width: 8rem;
+}

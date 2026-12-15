@@ -397,7 +397,6 @@ async function openRearCamera(cfg): Promise<{ stream; track; info }> {
   stream = await preferTorchCapableBackCamera(stream);
 
   const track = stream.getVideoTracks()[0];
-  await tryLockCameraSettings(track); // exposureMode/whiteBalanceMode/focusMode: 'manual'|'continuous' if supported; ignore failures
   return { stream, track, info: describe(track) };
 }
 ```
@@ -411,6 +410,8 @@ async function setTorch(track, on: boolean): Promise<'on' | 'off' | 'unsupported
   catch { return 'failed'; }
 }
 ```
+
+**Locking exposure:** `lockCameraSettings(track)` sets `exposureMode`/`whiteBalanceMode`/`focusMode` to `'manual'` where supported. It is not part of opening the camera: before the finger covers the lens it would freeze the wrong exposure. The controller (P6) calls `CameraFrameSource.lockSettings()` once the finger is detected.
 
 **Frame loop (`CameraFrameSource`):**
 - Use `video.requestVideoFrameCallback((now, meta) => …)` with `meta.mediaTime * 1000` as `t`; fall back to `requestAnimationFrame` + `performance.now()`.

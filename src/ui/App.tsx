@@ -1,7 +1,10 @@
 import { ALGORITHM_VERSION } from '@core/config';
+import { DebugPage } from '@ui/pages/DebugPage';
 
 // placeholder shell, real pages come in P7
 export function App() {
+  if (new URLSearchParams(location.search).get('debug') === '1') return <DebugPage />;
+
   return (
     <main class="app">
       <h1>Heart Rate</h1>
