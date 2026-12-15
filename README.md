@@ -47,7 +47,7 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 | P7 | User interface | 🟨 Built (phone check left) |
 | P8 | Saved results, history, export | ✅ Done |
 | P9 | Offline use, security, languages, accessibility | 🟨 Built (phone checks left) |
-| P10 | Test automation | 🟨 Built (new checks not yet required on `main`) |
+| P10 | Test automation | ✅ Done |
 | P11 | Accuracy validation | ⬜ |
 | P12 | Release v1.0 | ⬜ |
 

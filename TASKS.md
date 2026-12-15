@@ -21,7 +21,7 @@
 | P7 | User Interface | 17 | 32.5 | 🟨 Built (left: the milestone check on a real phone) |
 | P8 | Storage, History, Export | 6 | 9 | ✅ Done |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe run of T9.7, screen reader check T9.8) |
-| P10 | Test Automation & Perf | 8 | 16 | 🟨 Built (left: T10.8, make the new checks required on `main`) |
+| P10 | Test Automation & Perf | 8 | 16 | ✅ Done |
 | P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
 | P12 | Release | 7 | 7 | ⬜ Not started |
 | | **Total** | **126** | **≈ 224** | |
@@ -227,8 +227,8 @@
 - [x] **T10.5** Accuracy regression job (`npm run accuracy`): dataset MAE ≤ baseline + 0.5 BPM, otherwise CI fails · P:M · Est:2 · Deps:T5.6
 - [x] **T10.6** Lighthouse CI with budgets (≥ 90 in every category) · P:S · Est:1.5 · Deps:T0.10
 - [x] **T10.7** Bundle size budget (< 200 KB gzipped) enforced in CI (`tools/checkSize.ts`) · P:S · Est:1 · Deps:T0.9
-- [ ] **T10.8** Wire all of the above into the CI pipeline as required checks on `main` · P:M · Est:2.5 · Deps:T10.3–T10.7
-  - *Progress:* they run in CI for every push and pull request. Making `e2e` and `lighthouse` required is a setting of the GitHub repository and still open.
+- [x] **T10.8** Wire all of the above into the CI pipeline as required checks on `main` · P:M · Est:2.5 · Deps:T10.3–T10.7
+  - *Note:* pull requests need `quality`, `e2e` and `lighthouse`, on a branch that is up to date with `main`. Direct pushes by the owner bypass this.
 
 ---
 
