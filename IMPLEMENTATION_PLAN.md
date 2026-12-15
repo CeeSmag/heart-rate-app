@@ -204,7 +204,8 @@ ifft(re: Float64Array, im: Float64Array): { re: Float64Array; im: Float64Array }
 powerSpectrum(x: Float64Array, fsHz: number, nfft: number): { f: Float64Array; p: Float64Array };
 dominantFrequency(f: Float64Array, p: Float64Array, minHz: number, maxHz: number): { hz: number; power: number };
 findPeaks(x: Float64Array, opts: { minDistance: number; minProminence: number }): Int32Array;
-hrFromPeaks(peakIdx: Int32Array, fsHz: number): number | null;
+refinePeaks(x: Float64Array, peakIdx: Int32Array): Float64Array;
+hrFromPeaks(peakPos: Float64Array, fsHz: number): number | null;
 computeQuality(input: QualityInput): QualityReport;
 ```
 
@@ -236,7 +237,7 @@ interface PipelineUpdate {
 
 ## 5. Algorithm Specification (v1)
 
-`ALGORITHM_VERSION = "1.0.0"`
+`ALGORITHM_VERSION = "1.1.0"`
 
 ```mermaid
 flowchart LR
@@ -269,7 +270,7 @@ flowchart LR
 | 8 | **Band-pass** | Frequency-domain Butterworth band-pass of order n = 2: reflection-pad the window by 1 s on each side, zero-pad to `nfft` (avoids wraparound error), FFT, multiply by `H(f) = H_HP(f) · H_LP(f)` with `H_LP(f) = 1 / (1 + (|f| / f_H)^(2n))` and `H_HP(f) = 1 / (1 + (f_L / |f|)^(2n))` (`H_HP(0) = 0`), `f_L = 0.7 Hz`, `f_H = 3.5 Hz`, inverse FFT, crop the padding. H is real and symmetric, so the filter has **zero phase** by construction (no forward-backward pass needed). | Ch. 4 (DFT, zero-padding/wraparound, Butterworth lowpass/highpass, bandpass = product of HP and LP) |
 | 9 | **Frequency estimate** | Apply a Hann window, zero-pad to `nfft = 2048` (resolution ≈ 0.88 BPM at 30 Hz), find the max of `|X|²` within 0.7–3.5 Hz, refine with parabolic interpolation. `bpmFft = 60 · f_peak`. | Ch. 4 (FFT, power spectrum, windowing) |
 | 10 | **Harmonic check** | If the power at `f_peak/2` (when within band) is ≥ 50% of the peak power, use `f_peak/2`. This guards against locking onto the 2nd harmonic. | Ch. 4 (spectrum interpretation) |
-| 11 | **Time-domain estimate** | `findPeaks` with min distance 0.28 s (≈ 214 BPM max) and min prominence = 0.3 · std(x). `bpmPeaks = 60 / median(IBI)`; return null if fewer than 4 peaks. | Outside the book (1D signal processing); median is the order-statistic idea from Ch. 3/5 |
+| 11 | **Time-domain estimate** | `findPeaks` with min distance 0.28 s (≈ 214 BPM max) and min prominence = 0.3 · std(x), then refine each peak to a sub-sample position (parabolic interpolation). `bpmPeaks = 60 / median(IBI)`; return null if fewer than 4 peaks. | Outside the book (1D signal processing); median is the order-statistic idea from Ch. 3/5 |
 | 12 | **SQI** | See §5.2. | Ch. 5 (noise models, periodic noise) |
 | 13 | **Window estimate** | `bpm = bpmFft` if `bpmPeaks` is null or differs by > 8 BPM; otherwise `bpm = 0.5·(bpmFft + bpmPeaks)`. | – |
 | 14 | **Final result** | Keep estimates with SQI ≥ 0.5. If at least 5 are accepted: `bpm = round(median(accepted))`. Otherwise there is no result and the user is asked to retry. | Ch. 3/5 (median filtering for outlier rejection) |
@@ -311,7 +312,7 @@ These are extra experiments that apply more course material. They are compared a
 
 ```ts
 // src/core/config.ts
-export const ALGORITHM_VERSION = '1.0.0';
+export const ALGORITHM_VERSION = '1.1.0';
 
 export const defaultConfig = {
   camera: { width: 320, height: 240, frameRate: 30, facingMode: 'environment' as const },

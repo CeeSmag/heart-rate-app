@@ -1,5 +1,5 @@
 {
-  "algorithmVersion": "1.0.0",
+  "algorithmVersion": "1.1.0",
   "lowHz": 0.7,
   "highHz": 3.5,
   "order": 2,

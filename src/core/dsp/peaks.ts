@@ -93,16 +93,35 @@ export function findPeaks(x: Float64Array, opts: FindPeaksOptions): Int32Array {
 }
 
 /**
- * Estimate heart rate (BPM) from the median inter-beat interval (IBI) of detected peaks.
+ * Refine integer peak indices to sub-sample positions with parabolic interpolation.
+ * At 30 Hz one sample is about 16 BPM at 170 BPM, so whole-sample intervals bias the HR.
+ * Matches `reference_dsp.refine_peaks`.
+ */
+export function refinePeaks(x: Float64Array, peakIdx: Int32Array): Float64Array {
+  return Float64Array.from(peakIdx, (k) => {
+    if (k <= 0 || k >= x.length - 1) return k;
+    const alpha = x[k - 1] ?? 0;
+    const beta = x[k] ?? 0;
+    const gamma = x[k + 1] ?? 0;
+    const denom = alpha - 2 * beta + gamma;
+    if (Math.abs(denom) <= 1e-18) return k;
+    const delta = (0.5 * (alpha - gamma)) / denom;
+    return k + Math.max(-0.5, Math.min(0.5, delta));
+  });
+}
+
+/**
+ * Estimate heart rate (BPM) from the median inter-beat interval (IBI) of peak positions.
+ * Takes the sub-sample positions from `refinePeaks`, not the raw `findPeaks` indices.
  * Returns `null` if fewer than `minPeaks` peaks are present (default 4).
  */
-export function hrFromPeaks(peakIdx: Int32Array, fsHz: number, minPeaks = 4): number | null {
-  if (peakIdx.length < minPeaks || !Number.isFinite(fsHz) || fsHz <= 0) {
+export function hrFromPeaks(peakPos: Float64Array, fsHz: number, minPeaks = 4): number | null {
+  if (peakPos.length < minPeaks || !Number.isFinite(fsHz) || fsHz <= 0) {
     return null;
   }
-  const ibisSec = new Float64Array(peakIdx.length - 1);
-  for (let i = 0; i < peakIdx.length - 1; i++) {
-    ibisSec[i] = ((peakIdx[i + 1] ?? 0) - (peakIdx[i] ?? 0)) / fsHz;
+  const ibisSec = new Float64Array(peakPos.length - 1);
+  for (let i = 0; i < peakPos.length - 1; i++) {
+    ibisSec[i] = ((peakPos[i + 1] ?? 0) - (peakPos[i] ?? 0)) / fsHz;
   }
   const medIbi = median(ibisSec);
   if (!Number.isFinite(medIbi) || medIbi <= 0) {

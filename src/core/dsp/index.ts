@@ -3,7 +3,7 @@ export { detrendMovingAverage } from './detrend';
 export { fft, fftFreq, fftReal, ifft, nextPow2, type ComplexArray } from './fft';
 export { applyFrequencyFilter, reflectPad } from './freqFilter';
 export { normalizeSignal } from './normalize';
-export { findPeaks, hrFromPeaks, type FindPeaksOptions } from './peaks';
+export { findPeaks, hrFromPeaks, refinePeaks, type FindPeaksOptions } from './peaks';
 export { computeQuality } from './quality';
 export { measureTiming, resampleUniform, type ResampleResult, type TimingStats } from './resample';
 export { RingBuffer } from './ringBuffer';

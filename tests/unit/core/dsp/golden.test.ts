@@ -13,6 +13,7 @@ import {
   mean,
   normalizeSignal,
   powerSpectrum,
+  refinePeaks,
   resampleUniform,
   std,
 } from '@core/dsp/index';
@@ -112,7 +113,11 @@ describe('Golden tests against Python reference_dsp.py (T3.13)', () => {
       const peaks = findPeaks(filtered, { minDistance, minProminence });
       expect(Array.from(peaks)).toEqual(win.expected.peaks);
 
-      const bpmPeaks = hrFromPeaks(peaks, cfg.signal.resampleHz, cfg.peaks.minPeaks);
+      const bpmPeaks = hrFromPeaks(
+        refinePeaks(filtered, peaks),
+        cfg.signal.resampleHz,
+        cfg.peaks.minPeaks,
+      );
       if (win.expected.bpmPeaks === null) {
         expect(bpmPeaks).toBeNull();
       } else {

@@ -14,7 +14,7 @@ import math
 import numpy as np
 
 
-ALGORITHM_VERSION = "1.0.0"
+ALGORITHM_VERSION = "1.1.0"
 
 
 @dataclass(frozen=True)
@@ -349,14 +349,35 @@ def find_peaks(
     return np.asarray(kept, dtype=np.int32)
 
 
+def refine_peaks(x: np.ndarray, peak_idx: np.ndarray) -> np.ndarray:
+    """Refine integer peak indices to sub-sample positions with parabolic interpolation.
+
+    At 30 Hz one sample is about 16 BPM at 170 BPM, so whole-sample intervals bias the HR.
+    """
+    arr = np.asarray(x, dtype=np.float64)
+    pos = np.asarray(peak_idx, dtype=np.float64).copy()
+    for i, k in enumerate(np.asarray(peak_idx, dtype=np.int32)):
+        if k <= 0 or k >= arr.size - 1:
+            continue
+        alpha = float(arr[k - 1])
+        beta = float(arr[k])
+        gamma = float(arr[k + 1])
+        denom = alpha - 2.0 * beta + gamma
+        if abs(denom) <= 1e-18:
+            continue
+        delta = 0.5 * (alpha - gamma) / denom
+        pos[i] += max(-0.5, min(0.5, delta))
+    return pos
+
+
 def hr_from_peaks(
-    peak_idx: np.ndarray, fs_hz: float, min_peaks: int = 4
+    peak_pos: np.ndarray, fs_hz: float, min_peaks: int = 4
 ) -> float | None:
-    """Compute BPM from median inter-beat interval."""
-    idx = np.asarray(peak_idx, dtype=np.int32)
-    if idx.size < min_peaks or fs_hz <= 0:
+    """Compute BPM from median inter-beat interval of (sub-sample) peak positions."""
+    pos = np.asarray(peak_pos, dtype=np.float64)
+    if pos.size < min_peaks or fs_hz <= 0:
         return None
-    ibis_sec = np.diff(idx).astype(np.float64) / fs_hz
+    ibis_sec = np.diff(pos) / fs_hz
     med_ibi = float(np.median(ibis_sec))
     if not math.isfinite(med_ibi) or med_ibi <= 0.0:
         return None
@@ -451,7 +472,7 @@ def analyze_window(
     min_dist = int(round(cfg.min_distance_sec * cfg.resample_hz))
     min_prom = cfg.min_prominence_std * float(np.std(filtered, ddof=0))
     peaks = find_peaks(filtered, min_dist, min_prom)
-    bpm_peaks = hr_from_peaks(peaks, cfg.resample_hz, cfg.min_peaks)
+    bpm_peaks = hr_from_peaks(refine_peaks(filtered, peaks), cfg.resample_hz, cfg.min_peaks)
 
     mean_clip = float(np.mean(clip_ratio)) if clip_ratio.size > 0 else 0.0
     quality = compute_quality(

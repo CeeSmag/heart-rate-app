@@ -1,7 +1,7 @@
-# Heart Rate DSP Algorithm Specification & Mathematical Rationale (v1.0.0)
+# Heart Rate DSP Algorithm Specification & Mathematical Rationale (v1.1.0)
 
 > **Textbook basis:** R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th ed. (Pearson, 2018), cited as **G&W**.
-> **Algorithm version:** `1.0.0` (matches `ALGORITHM_VERSION` in `src/core/config.ts` and `research/reference_dsp.py`).
+> **Algorithm version:** `1.1.0` (matches `ALGORITHM_VERSION` in `src/core/config.ts` and `research/reference_dsp.py`).
 > **No machine learning:** every stage is deterministic classical image and signal processing.
 
 ---
@@ -92,6 +92,7 @@ Video Frame (320×240, ~30 fps)
 - Detect local maxima with:
   - minimum topological prominence $\ge 0.3 \cdot \sigma(x_{\text{filt}})$,
   - minimum separation $\ge \text{round}(0.28 \cdot f_s) = 8$ samples ($\approx 214\text{ BPM}$ max).
+- Refine each peak to a sub-sample position with the same parabolic interpolation as step 9 (`refinePeaks`). At $f_s = 30$ Hz, one sample is about 16 BPM at 170 BPM, so v1.0.0's whole-sample intervals put the fused estimate up to ~4 BPM off at high HR.
 - If at least `minPeaks = 4` peaks are found:
   $$\text{BPM}_{\text{peaks}} = \frac{60}{\text{median}(\Delta t_{\text{IBI}})}$$
   otherwise `null`.
@@ -123,11 +124,13 @@ Video Frame (320×240, ~30 fps)
 
 Grid search in [`research/notebooks/02_tune.ipynb`](../research/notebooks/02_tune.ipynb) evaluated 81 combinations across `windowSec ∈ {8, 10, 12}`, `(lowHz, highHz) ∈ {(0.65, 3.5), (0.7, 3.5), (0.7, 3.8)}`, `detrendSec ∈ {0.8, 1.0, 1.5}`, and `sqi.accept ∈ {0.45, 0.50, 0.55}` on the 24-session synthetic pilot dataset (18 clean rest/post-exercise + 6 bad motion/saturated/low-FPS):
 
-| Metric | Baseline `v1.0.0` (`defaultConfig`) | Gate |
-|---|---|---|
-| Clean MAE | **0.28 BPM** | ≤ 5.0 BPM |
-| Clean RMSE | **0.53 BPM** | — |
-| Valid clean sessions | **18 / 18 (100%)** | ≥ 85% |
-| Bad sessions rejected | **6 / 6 (100%)** | Rejected or `low` |
+| Metric | Baseline `v1.0.0` (`defaultConfig`) | `v1.1.0` (sub-sample peaks) | Gate |
+|---|---|---|---|
+| Clean MAE | **0.28 BPM** | **0.00 BPM** | ≤ 5.0 BPM |
+| Clean RMSE | **0.53 BPM** | **0.00 BPM** | — |
+| Valid clean sessions | **18 / 18 (100%)** | **18 / 18 (100%)** | ≥ 85% |
+| Bad sessions rejected | **6 / 6 (100%)** | **6 / 6 (100%)** | Rejected or `low` |
+
+Errors are computed on the final BPM, which is rounded to a whole number, against synthetic recordings with whole-number reference rates. The grid search itself was run on v1.0.0.
 
 Keeping `windowSec = 10`, `bandpass = [0.7, 3.5] Hz`, `order = 2`, `detrendSec = 1.0`, and `sqi.accept = 0.5` balances spectral resolution (~0.1 Hz main-lobe width), physiological range (42–210 BPM), and responsiveness on a 20 s measurement. All parameters live in [`src/core/config.ts`](../src/core/config.ts) and will be re-evaluated on real participant data in Phase 11.

@@ -14,6 +14,7 @@ import {
   median,
   normalizeSignal,
   powerSpectrum,
+  refinePeaks,
   resampleUniform,
   std,
 } from '@core/dsp/index';
@@ -49,7 +50,11 @@ function estimateWindow(
     minDistance: Math.round(cfg.peaks.minDistanceSec * cfg.signal.resampleHz),
     minProminence: cfg.peaks.minProminenceStd * std(filtered),
   });
-  const bpmPeaks = hrFromPeaks(peaks, cfg.signal.resampleHz, cfg.peaks.minPeaks);
+  const bpmPeaks = hrFromPeaks(
+    refinePeaks(filtered, peaks),
+    cfg.signal.resampleHz,
+    cfg.peaks.minPeaks,
+  );
   const quality = computeQuality({
     f,
     p,

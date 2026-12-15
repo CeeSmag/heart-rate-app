@@ -1,6 +1,6 @@
 // Single source of truth for all algorithm and runtime parameters (IMPLEMENTATION_PLAN.md §6).
 // Any change to algorithm parameters must bump ALGORITHM_VERSION.
-export const ALGORITHM_VERSION = '1.0.0';
+export const ALGORITHM_VERSION = '1.1.0';
 
 export const defaultConfig = {
   camera: { width: 320, height: 240, frameRate: 30, facingMode: 'environment' as const },
