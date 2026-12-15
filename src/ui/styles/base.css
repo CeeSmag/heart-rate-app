@@ -260,6 +260,107 @@ button:disabled {
   fill: var(--good);
 }
 
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+nav a {
+  display: inline-block;
+  padding: 0.5rem 0;
+}
+
+.trend {
+  margin: 0;
+}
+
+.trend svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.trend polyline {
+  fill: none;
+  stroke: var(--soft);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.trend circle {
+  fill: var(--soft);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+.trend .picked {
+  fill: var(--text);
+}
+
+.trend-grid {
+  stroke: var(--line);
+}
+
+.trend text {
+  fill: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend figcaption {
+  text-align: right;
+}
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.results span {
+  color: var(--muted);
+}
+
+.results .level {
+  grid-column: 1 / -1;
+  justify-content: start;
+  font-size: 0.9375rem;
+}
+
+dialog {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 24rem);
+  padding: var(--space-3);
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--raised);
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgb(20 16 18 / 70%);
+}
+
+dialog form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
 .steps {
   display: grid;
   gap: var(--space-2);

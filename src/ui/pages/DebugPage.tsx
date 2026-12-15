@@ -9,6 +9,7 @@ import { formatSamplesCsv } from '@core/samplesCsv';
 import type { FrameSample, FrameSource } from '@core/types';
 import type { Recording } from '@services/devRecorder';
 import { CameraFrameSource } from '@services/frameSource/CameraFrameSource';
+import { datedName, saveFile } from '@services/saveFile';
 import { SyntheticFrameSource } from '@services/frameSource/SyntheticFrameSource';
 import { toRecording } from '@state/devRecording';
 import { MeasurementController, type FinishedSession } from '@state/measurementController';
@@ -65,13 +66,6 @@ function analyze(samples: FrameSample[], cfg: AppConfig) {
       f.findIndex((hz) => hz > MAX_HZ),
     ),
   };
-}
-
-function downloadCsv(samples: FrameSample[]) {
-  const url = URL.createObjectURL(new Blob([formatSamplesCsv(samples)], { type: 'text/csv' }));
-  const name = `heart-rate-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
-  Object.assign(document.createElement('a'), { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function DebugPage() {
@@ -174,7 +168,9 @@ export function DebugPage() {
         <button
           type="button"
           disabled={!finished?.samples.length}
-          onClick={() => downloadCsv(finished?.samples ?? [])}
+          onClick={() =>
+            void saveFile(datedName('recording', 'csv'), formatSamplesCsv(finished?.samples ?? []))
+          }
         >
           Save CSV
         </button>

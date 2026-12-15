@@ -476,7 +476,7 @@ Collecting data from the released app is a separate decision. It would need opt-
 |---|---|---|
 | `#/` | `MeasurePage` | Everything from start to result, see below |
 | `#/onboarding` | `OnboardingPage` | 3-step illustrated guide (shown on first launch) |
-| `#/history` | `HistoryPage` | List and sparkline; delete all; CSV export |
+| `#/history` | `HistoryPage` | Chart of the last 30 results, list, CSV export, delete all |
 | `#/about` | `AboutPage` | How it works, privacy, version, disclaimer |
 | `/?debug=1` | `DebugPage` | Raw/filtered plots, spectrum, FPS, CSV download, config overrides such as `&timing.measurementSec=10` |
 
@@ -519,11 +519,13 @@ IndexedDB database `hr-app`, version 1.
 | Store | Key | Value |
 |---|---|---|
 | `measurements` | `id` (auto-increment), index `byDate` | `{ id, createdAt: ISOString, bpm, confidence, sqiMean, durationSec, fpsMean, algorithmVersion, device: { ua, torch } }` |
-| `settings` | `key` | `{ key, value }`, e.g. `onboardingDone`, `language`, `measurementSec` |
 
-- Never store frames or the raw signal by default. Raw CSV is kept only when the user explicitly records in debug mode.
-- `deleteAll()` clears both stores.
-- Migrations live in `storage/migrations.ts`, keyed by DB version.
+- **Settings are not in IndexedDB.** The few preferences (guide seen, language) are in `localStorage`, because they are needed before the first paint and IndexedDB can only be read asynchronously.
+- Never store frames or the raw signal. A raw CSV only exists if the user saves one on the debug page.
+- `deleteMeasurements()` clears all results. The preferences stay, as they say nothing about the user's health.
+- `state/measurementHistory.ts` holds the results for the UI. If storage is blocked or full, results stay visible until the app is closed and the screen says that they are not saved.
+- Measurements on the debug page are not added to the history, because their settings can be changed.
+- Migrations are the `upgrade` steps in `storage.service.ts`, keyed by DB version.
 
 ---
 

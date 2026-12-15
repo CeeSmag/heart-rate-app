@@ -4,8 +4,10 @@ import type { Recording } from '@services/devRecorder';
 import { setGuideSeen, wasGuideSeen } from '@services/settings.service';
 import { toRecording } from '@state/devRecording';
 import { MeasurementController } from '@state/measurementController';
+import { MeasurementHistory } from '@state/measurementHistory';
 import { RecordingForm } from '@ui/components/RecordingForm';
 import { DebugPage } from '@ui/pages/DebugPage';
+import { HistoryPage } from '@ui/pages/HistoryPage';
 import { MeasurePage } from '@ui/pages/MeasurePage';
 import { OnboardingPage } from '@ui/pages/OnboardingPage';
 
@@ -18,15 +20,22 @@ function MeasureApp() {
   const [hash, setHash] = useState(location.hash);
   const [guideSeen, setSeen] = useState(wasGuideSeen);
   const [recording, setRecording] = useState<Recording | null>(null);
+  const [results] = useState(() => new MeasurementHistory());
   const [controller] = useState(
     () =>
-      new MeasurementController(
-        import.meta.env.DEV ? { onSessionEnd: (s) => setRecording(toRecording(s)) } : {},
-      ),
+      new MeasurementController({
+        onResult: (result, info) => void results.add(result, info),
+        onSessionEnd: import.meta.env.DEV ? (s) => setRecording(toRecording(s)) : undefined,
+      }),
   );
 
+  useEffect(() => void results.load(), [results]);
+
   useEffect(() => {
-    const onHashChange = () => setHash(location.hash);
+    const onHashChange = () => {
+      setHash(location.hash);
+      scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', onHashChange);
     const releaseBackButton = cancelWithBackButton(controller);
     return () => {
@@ -44,8 +53,9 @@ function MeasureApp() {
     };
     return <OnboardingPage onDone={onDone} />;
   }
+  if (hash === '#/history') return <HistoryPage history={results} />;
   return (
-    <MeasurePage controller={controller}>
+    <MeasurePage controller={controller} history={results}>
       {import.meta.env.DEV && recording && <RecordingForm recording={recording} />}
     </MeasurePage>
   );

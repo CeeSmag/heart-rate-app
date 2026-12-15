@@ -19,7 +19,7 @@
 | P5 | Pipeline & Worker | 8 | 17 | 🟨 Code done (T5.8 performance check on a phone left) |
 | P6 | State Machine & Controller | 7 | 13 | ✅ Done |
 | P7 | User Interface | 14 | 26.5 | 🟨 Built (left: the milestone check on a real phone) |
-| P8 | Storage, History, Export | 6 | 9 | ⬜ Not started |
+| P8 | Storage, History, Export | 6 | 9 | ✅ Done |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | ⬜ Not started |
 | P10 | Test Automation & Perf | 8 | 16 | ⬜ Not started |
 | P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
@@ -186,12 +186,12 @@
 
 ## P8: Storage, History & Export
 
-- [ ] **T8.1** `services/storage.service.ts` with `idb`: `measurements` and `settings` stores, `byDate` index, migrations · P:M · Est:2 · Deps:T0.2
-- [ ] **T8.2** Save the result at the end of a successful measurement (including `algorithmVersion` and device info) · P:M · Est:1 · Deps:T8.1, T6.3
-- [ ] **T8.3** `HistoryPage`: list, sparkline and empty state · P:S · Est:2 · Deps:T8.1, T7.3
-- [ ] **T8.4** "Delete all data" with a confirmation dialog · P:M · Est:1 · Deps:T8.1
-- [ ] **T8.5** CSV export of history (and of raw debug recordings) · P:C · Est:1.5 · Deps:T8.1
-- [ ] **T8.6** Storage tests using `fake-indexeddb` · P:M · Est:1.5 · Deps:T8.1
+- [x] **T8.1** `services/storage.service.ts` with `idb`: `measurements` store, `byDate` index, migrations (preferences are in `localStorage`, see Implementation Plan §11) · P:M · Est:2 · Deps:T0.2
+- [x] **T8.2** Save the result at the end of a successful measurement (including `algorithmVersion` and device info) · P:M · Est:1 · Deps:T8.1, T6.3
+- [x] **T8.3** `HistoryPage`: list, sparkline and empty state · P:S · Est:2 · Deps:T8.1, T7.3
+- [x] **T8.4** "Delete all data" with a confirmation dialog · P:M · Est:1 · Deps:T8.1
+- [x] **T8.5** CSV export of history (and of raw debug recordings) · P:C · Est:1.5 · Deps:T8.1
+- [x] **T8.6** Storage tests using `fake-indexeddb` · P:M · Est:1.5 · Deps:T8.1
 
 ---
 

@@ -34,17 +34,11 @@ export interface FinishedSession {
   end: MeasurementState;
 }
 
-export interface LastResult {
-  bpm: number;
-  confidence: MeasurementResult['confidence'];
-  /** Wall clock time in ms. */
-  at: number;
-}
-
 export interface ControllerOptions {
   config?: AppConfig;
   createClient?: (options: DspClientOptions) => Pick<DspClient, 'push' | 'finalize' | 'close'>;
   keepScreenOn?: typeof keepScreenOn;
+  onResult?: (result: MeasurementResult, info: SourceInfo) => void;
   /** Development only: samples are kept in memory only if this is set. */
   onSessionEnd?: (session: FinishedSession) => void;
 }
@@ -65,7 +59,6 @@ export class MeasurementController {
   private readonly _sample = signal<FrameSample | null>(null);
   private readonly _info = signal<SourceInfo | null>(null);
 
-  private readonly _lastResult = signal<LastResult | null>(null);
   readonly config: AppConfig;
 
   readonly state = computed(() => this._state.value);
@@ -73,7 +66,6 @@ export class MeasurementController {
   readonly update = computed(() => this._update.value);
   readonly sample = computed(() => this._sample.value);
   readonly info = computed(() => this._info.value);
-  readonly lastResult = computed(() => this._lastResult.value);
   /** Share of the measuring time that is done, 0..1. Back to 0 when the finger is lifted. */
   readonly progress = computed(() => {
     const { calibrationSec, measurementSec } = this.config.timing;
@@ -212,9 +204,8 @@ export class MeasurementController {
       case 'result':
       case 'retry':
       case 'error':
-        if (state.name === 'result') {
-          const { bpm, confidence } = state.result;
-          this._lastResult.value = { bpm, confidence, at: Date.now() };
+        if (state.name === 'result' && this.session?.info) {
+          this.options.onResult?.(state.result, this.session.info);
         }
         this.releaseCamera();
         this.endSession(state);

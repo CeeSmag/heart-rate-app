@@ -3,33 +3,31 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { CameraFrameSource } from '@services/frameSource/CameraFrameSource';
-import type { LastResult, MeasurementController } from '@state/measurementController';
+import type { MeasurementController } from '@state/measurementController';
+import type { MeasurementHistory } from '@state/measurementHistory';
 import { Disclaimer } from '@ui/components/Disclaimer';
 import { LightDisc } from '@ui/components/LightDisc';
 import { SignalLevel } from '@ui/components/SignalLevel';
 import { WaveformCanvas } from '@ui/components/WaveformCanvas';
+import { formatDateTime } from '@ui/lib/format';
 import {
   CONFIDENCE,
+  CONFIDENCE_LEVEL,
+  HISTORY_PROBLEM,
   errorProblem,
   liveMessage,
   retryProblem,
   type Problem,
 } from '@ui/lib/messages';
 
-const CONFIDENCE_LEVEL = { low: 1, medium: 2, high: 3 } as const;
-
-function lastResultText({ bpm, at }: LastResult): string {
-  const time = new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return `Last result: ${bpm} BPM at ${time}`;
-}
-
 interface Props {
   controller: MeasurementController;
+  history: MeasurementHistory;
   /** Shown below the content while no measurement is running. */
   children?: ComponentChildren;
 }
 
-export function MeasurePage({ controller, children }: Props) {
+export function MeasurePage({ controller, history, children }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const mainButton = useRef<HTMLButtonElement>(null);
   const hadFinger = useRef(false);
@@ -38,7 +36,7 @@ export function MeasurePage({ controller, children }: Props) {
   const { name } = state;
   const update = controller.update.value;
   const progress = controller.progress.value;
-  const last = controller.lastResult.value;
+  const last = history.records.value[0];
   const info = controller.info.value;
 
   if (name === 'requesting') hadFinger.current = false;
@@ -141,16 +139,26 @@ export function MeasurePage({ controller, children }: Props) {
           </>
         )}
         {name === 'result' && (
-          <SignalLevel
-            level={CONFIDENCE_LEVEL[state.result.confidence]}
-            label={CONFIDENCE[state.result.confidence].title}
-          />
+          <>
+            <SignalLevel
+              level={CONFIDENCE_LEVEL[state.result.confidence]}
+              label={CONFIDENCE[state.result.confidence].title}
+            />
+            {history.problem.value === 'save' && <p role="alert">{HISTORY_PROBLEM.save}</p>}
+          </>
         )}
         {problem && <ProblemSteps problem={problem} />}
         {screen === 'home' && (
           <>
-            {last && <p>{lastResultText(last)}</p>}
-            <a href="#/onboarding">How to hold your finger</a>
+            {last && (
+              <p>
+                Last result: {last.bpm} BPM, {formatDateTime(last.createdAt)}
+              </p>
+            )}
+            <nav class="links">
+              <a href="#/history">Your results</a>
+              <a href="#/onboarding">How to hold your finger</a>
+            </nav>
           </>
         )}
         {!live && children}

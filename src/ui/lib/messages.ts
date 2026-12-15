@@ -72,6 +72,14 @@ export const CONFIDENCE: Record<MeasurementResult['confidence'], Message> = {
   },
 };
 
+export const CONFIDENCE_LEVEL = { low: 1, medium: 2, high: 3 } as const;
+
+export const HISTORY_PROBLEM = {
+  load: 'Your earlier results could not be read. The browser may be blocking storage.',
+  save: 'This result could not be saved and will be gone when you close the app. The browser may be blocking storage.',
+  delete: 'The results could not be deleted. Reload the page and try again.',
+} as const;
+
 export interface Problem extends Message {
   steps: string[];
   /** Label of the main button. Without one, trying again cannot help. */

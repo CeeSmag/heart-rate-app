@@ -143,6 +143,20 @@ describe('MeasurementController (T6.3)', () => {
     expect(controller.state.value).toMatchObject({ name: 'result', result: { bpm: 72 } });
   });
 
+  it('hands over each result once, and nothing else', async () => {
+    const onResult = vi.fn();
+    create({ onResult });
+    await startUntil('measuring');
+    controller.cancel();
+    await seconds(0.1);
+    expect(onResult).not.toHaveBeenCalled();
+    camera = new FakeCamera();
+    await startUntil('result');
+    controller.close();
+    expect(onResult).toHaveBeenCalledOnce();
+    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ bpm: 72 }), INFO);
+  });
+
   it('can measure again right after a result', async () => {
     await startUntil('result');
     const first = camera;

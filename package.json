@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
+    "idb": "^8.0.4",
     "preact": "^11.2.0"
   },
   "devDependencies": {
@@ -39,6 +40,7 @@
     "@vitest/coverage-v8": "^5.1.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
+    "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.11.0",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
