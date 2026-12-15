@@ -35,10 +35,28 @@ body {
   gap: 0.5rem;
 }
 
-.debug-actions button {
+.debug-actions button,
+.debug-recording :is(button, input, select) {
   min-height: 2.75rem;
   padding: 0 1rem;
   font: inherit;
+}
+
+.debug-recording {
+  margin: 1rem 0;
+  padding: 0 1rem 1rem;
+  border: 1px solid #3a4252;
+  border-radius: 0.5rem;
+}
+
+.debug-recording form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.debug-recording label {
+  display: grid;
+  gap: 0.25rem;
 }
 
 .debug-values > div {

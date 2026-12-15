@@ -5,7 +5,7 @@
 
 ## 1. Purpose
 
-Collect a small, labelled pilot dataset (≥ 20 recordings of 30 s each) using the P1 spike recorder (`/spike/`) alongside a simultaneous reference heart-rate monitor so that the Python reference DSP pipeline (`research/reference_dsp.py`) can be tuned and verified before porting to TypeScript.
+Collect a small, labelled pilot dataset (≥ 20 recordings of 30 s each) using the development recorder (`/?debug=1`) alongside a simultaneous reference heart-rate monitor so that the Python reference DSP pipeline (`research/reference_dsp.py`) can be tuned and verified before porting to TypeScript.
 
 ## 2. Reference Device
 
@@ -28,16 +28,13 @@ Use at least **2 distinct smartphones** when available, and note approximate Fit
 
 ## 4. Recording Procedure (Per Session)
 
-1. Place the reference pulse oximeter on the non-dominant hand and wait ~10 s for a steady reading.
-2. Open `/spike/` on the test phone over HTTPS, start the rear camera, select the torch-capable lens, and turn the torch **On**.
-3. Rest the dominant index fingertip gently over both camera lens and flash until the live mean-R plot shows a visible pulse and `clipRatio < 0.6`.
-4. Tap **Record 30 s CSV**. Hold still and breathe normally for 30 s (unless recording a deliberately bad session).
-5. Note the reference BPM on the pulse oximeter during the recording.
-6. When the CSV downloads (`ppg_spike_<timestamp>.csv`), save it into `datasets/raw/` with an anonymised filename (e.g., `s01_rest_dev1.csv`) and append a row to `datasets/index.csv`:
-   ```csv
-   file,ref_bpm,device,condition,skin_tone,quality_label,source
-   s01_rest_dev1.csv,72,pixel7-chrome,rest,III,clean,real
-   ```
+1. On the development computer, run `npm run dev`. Its firewall must allow TCP port 5173 from the local network.
+2. Place the reference pulse oximeter on the non-dominant hand and wait ~10 s for a steady reading.
+3. On the test phone (same Wi-Fi), open `https://<lan-ip>:5173/?debug=1` and accept the certificate warning.
+4. Tap **Start camera**, then rest the dominant index fingertip gently over both the camera lens and the flash until **Finger** says `yes`.
+5. Hold still and breathe normally (unless recording a deliberately bad session). The recording ends by itself after 30 s of steady finger contact, or after 60 s in total.
+6. Note the reference BPM on the pulse oximeter during the recording.
+7. The recording is saved to `datasets/raw/` by itself. Enter the reference BPM and the situation, then tap **Save details**.
 
 ## 5. Informed Consent, Anonymisation & Ethics
 

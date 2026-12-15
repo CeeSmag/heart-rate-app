@@ -3,12 +3,16 @@ import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
+import { devRecorder } from './tools/devRecorder.ts';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig(({ mode }) => ({
   // self-signed https only for the dev server, so the phone allows getUserMedia over LAN
-  plugins: [preact(), ...(mode === 'development' ? [basicSsl()] : [])],
+  plugins: [
+    preact(),
+    ...(mode === 'development' ? [basicSsl(), devRecorder(r('./datasets/raw'))] : []),
+  ],
   resolve: {
     alias: {
       '@core': r('./src/core'),

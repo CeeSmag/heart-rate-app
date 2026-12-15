@@ -21,6 +21,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
 
     "paths": {
       "@core/*": ["./src/core/*"],
@@ -31,5 +32,13 @@
       "@tests/*": ["./tests/*"]
     }
   },
-  "include": ["src", "spike", "tests", "vite.config.ts", "eslint.config.js", "commitlint.config.js"]
+  "include": [
+    "src",
+    "spike",
+    "tests",
+    "tools",
+    "vite.config.ts",
+    "eslint.config.js",
+    "commitlint.config.js"
+  ]
 }
