@@ -25,7 +25,7 @@ describe('analyzeWindow (T5.1)', () => {
         Float64Array.from(input.t),
         Float64Array.from(input.r),
         Float64Array.from(input.clipRatio),
-      );
+      )?.estimate;
       expect(est?.bpm).toBeCloseTo(expected.bpm, 6);
       expect(est?.bpmFft).toBeCloseTo(expected.bpmFft, 6);
       expect(est?.bpmPeaks).toBeCloseTo(expected.bpmPeaks, 6);

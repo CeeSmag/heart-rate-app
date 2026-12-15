@@ -35,6 +35,11 @@ export function t(key: TextKey, values: Record<string, string | number> = {}): s
   );
 }
 
+/** At most `digits` decimals, or a percentage, in the format of the current language. */
+export function formatNumber(value: number, digits = 0, style: 'decimal' | 'percent' = 'decimal') {
+  return value.toLocaleString(current.value, { style, maximumFractionDigits: digits });
+}
+
 /** Local date and time, with the year only if it is not the current one. */
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);

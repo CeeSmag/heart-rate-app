@@ -23,7 +23,7 @@ function estimateSessionMedian(
     let hi = lo;
     while (hi < t.length && (t[hi] ?? 0) <= winEnd) hi++;
     if (hi - lo >= 16) {
-      const est = analyzeWindow(t.slice(lo, hi), r.slice(lo, hi), clip.slice(lo, hi));
+      const est = analyzeWindow(t.slice(lo, hi), r.slice(lo, hi), clip.slice(lo, hi))?.estimate;
       if (est && est.quality.sqi >= cfg.quality.accept) {
         accepted.push(est.bpm);
       }
@@ -50,7 +50,7 @@ describe('Property-based DSP tests with fast-check (T3.14)', () => {
             driftPerSec: 0.2,
             seed,
           });
-          const est = analyzeWindow(syn.t, syn.r, syn.clipRatio);
+          const est = analyzeWindow(syn.t, syn.r, syn.clipRatio)?.estimate;
           expect(Math.abs((est?.bpmFft ?? 0) - hrBpm)).toBeLessThanOrEqual(3.0);
           expect(est?.quality.sqi).toBeGreaterThanOrEqual(0.5);
         },

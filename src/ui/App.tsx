@@ -15,11 +15,14 @@ import { DebugPage } from '@ui/pages/DebugPage';
 import { HistoryPage } from '@ui/pages/HistoryPage';
 import { MeasurePage } from '@ui/pages/MeasurePage';
 import { OnboardingPage } from '@ui/pages/OnboardingPage';
+import { StepsPage } from '@ui/pages/StepsPage';
 
 export function App() {
   const debug = new URLSearchParams(location.search).get('debug') === '1';
   return debug ? <DebugPage /> : <MeasureApp />;
 }
+
+const STEPS = '#/steps';
 
 function MeasureApp() {
   const [hash, setHash] = useState(location.hash);
@@ -53,7 +56,7 @@ function MeasureApp() {
   }, [hash]);
 
   // Updating reloads the page, which nobody notices on the home screen.
-  const onHome = hash !== '#/onboarding' && hash !== '#/history' && hash !== '#/about';
+  const onHome = !['#/onboarding', '#/history', '#/about', STEPS].includes(hash);
   const updateNow = onHome && controller.state.value.name === 'idle' ? pendingUpdate.value : null;
   useEffect(() => updateNow?.(), [updateNow]);
 
@@ -72,6 +75,9 @@ function MeasureApp() {
   }, [controller]);
 
   if (hash === '#/about') return <AboutPage />;
+  if (hash === STEPS) {
+    return <StepsPage session={controller.finished.value} config={controller.config} />;
+  }
   if (hash === '#/history') return <HistoryPage history={results} />;
   if (blocker) return <BlockedPage error={blocker} />;
   if (hash === '#/onboarding' || !guideSeen) {
@@ -97,7 +103,7 @@ function MeasureApp() {
 function cancelWithBackButton(controller: MeasurementController): () => void {
   const onEntry = () => (history.state as { measuring?: true } | null)?.measuring === true;
   const onPopState = () => {
-    if (onEntry()) return;
+    if (onEntry() || location.hash === STEPS) return; // the result stays open behind that page
     controller.cancel();
     controller.close();
   };

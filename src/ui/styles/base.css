@@ -352,6 +352,154 @@ input[type='radio'] {
   text-align: right;
 }
 
+/* Step-by-step page */
+.stages {
+  display: grid;
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stage;
+}
+
+.stage {
+  display: grid;
+  gap: var(--space-1);
+  counter-increment: stage;
+}
+
+.stage h2::before {
+  content: counter(stage) '. ';
+}
+
+.stage > p {
+  color: var(--muted);
+}
+
+.stage > .stage-result {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Stays in view, so the graphs can be compared while moving it. */
+.stage-picker {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0.5rem var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.stage-picker label {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  accent-color: var(--soft);
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.chart text {
+  fill: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart figcaption {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.chart-band {
+  fill: var(--line);
+}
+
+.chart-grid {
+  stroke: var(--line);
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--soft);
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+.chart-mark {
+  fill: none;
+  stroke: var(--text);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5;
+}
+
+.chart-point {
+  fill: var(--soft);
+  stroke: var(--ground);
+  stroke-width: 1.5;
+}
+
+.chart-point.picked {
+  fill: var(--text);
+}
+
+.chart-point.ring {
+  fill: var(--ground);
+  stroke: var(--soft);
+}
+
+.chart-point.ring.picked {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.chart-cursor line {
+  stroke: var(--text);
+}
+
+.chart-cursor circle {
+  fill: var(--text);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.legend li::before {
+  content: '';
+  display: inline-block;
+  width: 1.5rem;
+  margin-right: 0.5rem;
+  border-top: 2px solid var(--soft);
+  vertical-align: middle;
+}
+
+.legend .legend-dashed::before {
+  border-top: 2px dashed var(--text);
+}
+
 .results {
   margin: 0;
   padding: 0;

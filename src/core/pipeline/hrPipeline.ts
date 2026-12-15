@@ -4,7 +4,7 @@ import { ALGORITHM_VERSION, defaultConfig, type AppConfig } from '../config';
 import { iqr, mean, measureTiming, median, resampleUniform, RingBuffer } from '../dsp/index';
 import type { FrameSample, HrEstimate, MeasurementOutcome, PipelineUpdate } from '../types';
 import { FingerDetector } from '../vision/fingerDetector';
-import { analyzeWindow, conditionSignal } from './analyzeWindow';
+import { analyzeWindow, conditionSignal, type WindowTrace } from './analyzeWindow';
 
 const MAX_FPS = 60;
 const FPS_WINDOW = 60;
@@ -19,13 +19,15 @@ export class HrPipeline {
   private readonly clipRatio: RingBuffer;
 
   private finger: PipelineUpdate['finger'] = { present: false };
-  /** Time of the first frame with the finger on, or `null` while there is no finger. */
   private fingerSince: number | null = null;
   private frames = 0;
   private nextWindowEnd = 0;
   private estimates: HrEstimate[] = [];
 
-  constructor(private readonly cfg: AppConfig = defaultConfig) {
+  constructor(
+    private readonly cfg: AppConfig = defaultConfig,
+    private readonly onWindow: (trace: WindowTrace) => void = () => {},
+  ) {
     const capacity = cfg.timing.bufferSec * MAX_FPS;
     this.detector = new FingerDetector(cfg.finger);
     this.t = new RingBuffer(capacity);
@@ -54,10 +56,23 @@ export class HrPipeline {
     this.clipRatio.push(s.clipRatio);
 
     while (s.t >= this.nextWindowEnd) {
-      const estimate = this.analyze(this.nextWindowEnd);
-      if (estimate) this.estimates.push(estimate);
+      const trace = this.analyze(this.nextWindowEnd);
+      if (trace) {
+        this.estimates.push(trace.estimate);
+        this.onWindow(trace);
+      }
       this.nextWindowEnd += hopSec * 1000;
     }
+  }
+
+  /** Estimates since the finger was last put on, accepted or not. */
+  get windows(): readonly HrEstimate[] {
+    return this.estimates;
+  }
+
+  /** Time of the first frame with the finger on, or `null` while there is no finger. */
+  get startedAt(): number | null {
+    return this.fingerSince;
   }
 
   /** Current state for the UI. The waveform is sampled at `signal.resampleHz`. */
@@ -111,7 +126,7 @@ export class HrPipeline {
     this.clipRatio.clear();
   }
 
-  private analyze(endT: number): HrEstimate | null {
+  private analyze(endT: number): WindowTrace | null {
     const t = this.t.toArray();
     const from = t.findIndex((v) => v >= endT - this.cfg.timing.windowSec * 1000);
     const after = t.findIndex((v) => v > endT);

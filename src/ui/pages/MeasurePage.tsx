@@ -30,7 +30,6 @@ export function MeasurePage({ controller, history, children }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const mainButton = useRef<HTMLButtonElement>(null);
   const hadFinger = useRef(false);
-  const hadFlash = useRef(true);
 
   const state = controller.state.value;
   const { name } = state;
@@ -38,8 +37,8 @@ export function MeasurePage({ controller, history, children }: Props) {
   const progress = controller.progress.value;
   const last = history.records.value[0];
   const info = controller.info.value;
+  const finished = controller.finished.value;
 
-  if (info) hadFlash.current = info.torch === 'on';
   if (name === 'requesting') hadFinger.current = false;
   if (name === 'calibrating') hadFinger.current = true;
   const live = liveMessage(state, {
@@ -62,7 +61,10 @@ export function MeasurePage({ controller, history, children }: Props) {
     shownScreen.current = screen;
   }, [screen]);
 
+  const shownState = useRef(name); // coming back to a shown result must not vibrate again
   useEffect(() => {
+    if (shownState.current === name) return;
+    shownState.current = name;
     if (name === 'calibrating') navigator.vibrate?.(40);
     if (name === 'result') navigator.vibrate?.([60, 80, 60]);
   }, [name]);
@@ -74,7 +76,7 @@ export function MeasurePage({ controller, history, children }: Props) {
     live ??
     problem ??
     (name === 'result'
-      ? resultMessage(state.result.confidence, hadFlash.current)
+      ? resultMessage(state.result.confidence, finished?.info.torch === 'on')
       : { title: t('home.title'), text: t('home.text') });
 
   const hasFinger = name === 'calibrating' || name === 'measuring';
@@ -150,6 +152,11 @@ export function MeasurePage({ controller, history, children }: Props) {
           </>
         )}
         {problem && <Steps steps={problem.steps} />}
+        {(name === 'result' || problem) && finished?.analyzed && (
+          <nav class="links">
+            <a href="#/steps">{t('nav.steps')}</a>
+          </nav>
+        )}
         {screen === 'home' && (
           <>
             {last && (
@@ -158,6 +165,7 @@ export function MeasurePage({ controller, history, children }: Props) {
             <nav class="links">
               <a href="#/history">{t('nav.results')}</a>
               <a href="#/onboarding">{t('nav.guide')}</a>
+              {finished?.analyzed && <a href="#/steps">{t('nav.steps')}</a>}
               <a href="#/about">{t('nav.about')}</a>
             </nav>
           </>

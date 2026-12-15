@@ -8,6 +8,7 @@ const session: FinishedSession = {
   source: 'camera',
   info: { width: 240, height: 320, torch: 'on' },
   samples: generateSyntheticPpg({ hrBpm: 72, durationSec: 1 }).samples,
+  analyzed: false,
   end: { name: 'idle' },
 };
 const none = { bpm: null, confidence: '', sqi: null };

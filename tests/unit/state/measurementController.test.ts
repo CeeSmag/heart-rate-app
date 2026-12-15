@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultConfig } from '@core/config';
 import { generateSyntheticPpg } from '@core/dsp/index';
+import { explainMeasurement } from '@core/pipeline/explain';
 import type { FrameSample, FrameSource, SourceInfo } from '@core/types';
 import { PermissionDeniedError } from '@services/errors';
 import {
@@ -224,6 +225,23 @@ describe('MeasurementController (T6.3)', () => {
     expect(ended).toHaveLength(1);
     expect(ended[0]).toMatchObject({ source: 'camera', info: INFO, end: { name: 'idle' } });
     expect(ended[0]?.samples.length).toBeGreaterThan(90);
+  });
+
+  it('keeps the signal of the latest measurement until the next one (T7.17)', async () => {
+    await startUntil('result');
+    expect(controller.finished.value).toMatchObject({ analyzed: true, end: { name: 'result' } });
+    expect(explainMeasurement(controller.finished.value?.samples ?? [])?.outcome).toMatchObject({
+      result: { bpm: 72 },
+    });
+    controller.close();
+    expect(controller.finished.value).not.toBeNull();
+
+    camera = new FakeCamera();
+    await startUntil('calibrating');
+    expect(controller.finished.value).toBeNull();
+    controller.cancel();
+    await seconds(0.1);
+    expect(controller.finished.value).toMatchObject({ analyzed: false });
   });
 
   it('returns to idle on close', async () => {

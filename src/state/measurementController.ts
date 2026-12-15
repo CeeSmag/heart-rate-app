@@ -30,7 +30,10 @@ const FINALIZE_TIMEOUT_MS = 5000;
 export interface FinishedSession {
   source: FrameSource['kind'];
   info: SourceInfo;
+  /** Brightness values, kept in memory only and never stored (§10.6). */
   samples: FrameSample[];
+  /** At least one window could be analysed, so there is something to explain. */
+  analyzed: boolean;
   /** `result`, `retry`, `error`, or `idle` if it was cancelled. */
   end: MeasurementState;
 }
@@ -40,7 +43,7 @@ export interface ControllerOptions {
   createClient?: (options: DspClientOptions) => Pick<DspClient, 'push' | 'finalize' | 'close'>;
   keepScreenOn?: typeof keepScreenOn;
   onResult?: (result: MeasurementResult, info: SourceInfo) => void;
-  /** Development only: samples are kept in memory only if this is set. */
+  /** Development only, see devRecording.ts. */
   onSessionEnd?: (session: FinishedSession) => void;
 }
 
@@ -60,6 +63,7 @@ export class MeasurementController {
   private readonly _sample = signal<FrameSample | null>(null);
   private readonly _info = signal<SourceInfo | null>(null);
 
+  private readonly _finished = signal<FinishedSession | null>(null);
   readonly config: AppConfig;
 
   readonly state = computed(() => this._state.value);
@@ -67,6 +71,8 @@ export class MeasurementController {
   readonly update = computed(() => this._update.value);
   readonly sample = computed(() => this._sample.value);
   readonly info = computed(() => this._info.value);
+  /** The latest measurement, until the next one starts. */
+  readonly finished = computed(() => this._finished.value);
   /** Share of the measuring time that is done, 0..1. Back to 0 when the finger is lifted. */
   readonly progress = computed(() => {
     const { calibrationSec, measurementSec } = this.config.timing;
@@ -131,6 +137,7 @@ export class MeasurementController {
       samples: [],
     };
     this.session = session;
+    this._finished.value = null;
 
     try {
       await this.released;
@@ -152,7 +159,7 @@ export class MeasurementController {
     const { name } = this._state.value;
     if (name === 'finalizing' || name === 'stopping') return; // a late frame, the camera is closing
     this._sample.value = sample;
-    if (this.options.onSessionEnd) session.samples.push(sample);
+    session.samples.push(sample);
     session.client.push(sample);
     this.watchForStall();
   }
@@ -263,11 +270,14 @@ export class MeasurementController {
     if (!session) return;
     this.session = null;
     session.client.close();
+    const analyzed = this._update.value?.latest !== undefined;
     this._update.value = null;
     this._sample.value = null;
     this._info.value = null;
     const { source, info, samples } = session;
-    if (info) this.options.onSessionEnd?.({ source: source.kind, info, samples, end });
+    if (!info) return;
+    this._finished.value = { source: source.kind, info, samples, analyzed, end };
+    this.options.onSessionEnd?.(this._finished.value);
   }
 }
 

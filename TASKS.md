@@ -18,13 +18,13 @@
 | P4 | Vision & Frame Sources | 14 | 25 | 🟨 Done on one iPhone (left: T4.10 on two more phones, optional T4.11–T4.12) |
 | P5 | Pipeline & Worker | 8 | 17 | 🟨 Code done (T5.8 performance check on a phone left) |
 | P6 | State Machine & Controller | 7 | 13 | ✅ Done |
-| P7 | User Interface | 14 | 26.5 | 🟨 Built (left: the milestone check on a real phone) |
+| P7 | User Interface | 17 | 32.5 | 🟨 Built (left: the milestone check on a real phone) |
 | P8 | Storage, History, Export | 6 | 9 | ✅ Done |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe and Lighthouse run of T9.7, screen reader check T9.8) |
 | P10 | Test Automation & Perf | 8 | 16 | ⬜ Not started |
 | P11 | Validation & Tuning | 8 | 22 | ⬜ Not started |
 | P12 | Release | 7 | 7 | ⬜ Not started |
-| | **Total** | **123** | **≈ 218** | |
+| | **Total** | **126** | **≈ 224** | |
 
 > **Textbook basis:** the processing methods follow Gonzalez & Woods, *Digital Image Processing*, 4th ed. (G&W). See Implementation Plan §5.1 for the chapter of each step.
 
@@ -180,6 +180,10 @@
 - [x] **T7.12** Error views for every `AppError` code, with recovery actions (e.g. how to re-enable camera permission) · P:M · Est:2 · Deps:T4.3, T7.4
 - [x] **T7.13** `DebugPage` (`?debug=1`): raw/filtered plots, spectrum, FPS, config overrides via URL, CSV recorder · P:S · Est:3 · Deps:T7.5, T5.5
 - [x] **T7.14** Haptic feedback on start/end (`navigator.vibrate`) when supported · P:C · Est:0.5 · Deps:T7.9
+- [x] **T7.15** `core/pipeline/explain.ts`: the signal after every processing step of each window, from the same code that calculates the result (Implementation Plan §10.6) · P:M · Est:2 · Deps:T5.2
+- [x] **T7.16** `StepsPage` (`#/steps`) for advanced users: the steps in order with a graph and a short explanation each, up to the final heart rate; opened from the result, from a failed measurement and from home · P:M · Est:3 · Deps:T7.15, T7.11, T9.4
+- [x] **T7.17** Keep the signal of the latest measurement in memory only, and say so in `PRIVACY.md` · P:M · Est:1 · Deps:T7.16, T9.6
+  - *When:* T7.15 to T7.17 were added after P9 and are done before P10, so that the browser tests cover the page.
 - [ ] **T7.x Milestone:** a **full measurement works on a real phone without dev tools** (internal demo) ✅
 
 ---

@@ -478,6 +478,7 @@ Collecting data from the released app is a separate decision. It would need opt-
 |---|---|---|
 | `#/` | `MeasurePage` | Everything from start to result, see below |
 | `#/onboarding` | `OnboardingPage` | 3-step illustrated guide (shown on first launch) |
+| `#/steps` | `StepsPage` | How the latest result was calculated, step by step, see §10.6 |
 | `#/history` | `HistoryPage` | Chart of the last 30 results, list, CSV export, delete all |
 | `#/about` | `AboutPage` | How it works, privacy, version, disclaimer |
 | `/?debug=1` | `DebugPage` | Raw/filtered plots, spectrum, FPS, CSV download, config overrides such as `&timing.measurementSec=10` |
@@ -513,6 +514,27 @@ Every button must fit without scrolling at 393 × 640, the space an iPhone brows
 
 ### 10.5 i18n
 `src/ui/i18n/{en,tr}.json` plus a tiny `t(key)` helper. The first browser language the app has is used, English otherwise, and the About page can change it. Tests check that both files have the same keys and placeholders. The debug page and the development recorder are in English only.
+
+### 10.6 Step-by-Step Page
+
+For advanced users: the user's own signal after every step of §5.1, in the order the app runs them.
+
+| # | Step (§5.1) | Graph |
+|---|---|---|
+| 1 | Camera signal (1–4) | Mean red of every picture since the finger was found, with the shown window marked |
+| 2 | Resampling (5) | Window at an even 30 Hz |
+| 3 | Normalizing (6) | Change around the mean in percent, inverted |
+| 4 | Detrending (7) | Without slow drift |
+| 5 | Butterworth filter (8) | Spectrum before filtering with the transfer function H(f) on top, both 0–100% |
+| 6 | Filtered signal (8) | Pulse wave after the inverse FFT |
+| 7 | Heart rate from the frequencies (9–10) | Spectrum of the pulse wave with the chosen frequency |
+| 8 | Heart rate from the beats (11) | Pulse wave with the detected beats |
+| 9 | Final heart rate (12–14) | Estimate of every window, rejected ones hollow, and the median |
+
+- **Same code as the result:** `explainMeasurement()` replays the samples through `HrPipeline`, which hands out the intermediate signals of each window. A test checks that the replay gives the same estimates as the measurement.
+- **Window:** steps 2–8 show the accepted window closest to the median, or the one with the best quality if there is no result. A slider switches to the others.
+- **Latest measurement only:** the samples stay in memory until the next measurement or until the app is closed. They are never stored (§11), so there is no such page for older results.
+- **Failed measurements** have the page too, as soon as one window could be analysed.
 
 ---
 
@@ -645,7 +667,7 @@ Assumes one developer working part-time (about 15–20 h/week). Halve it for ful
 | 3–4 | P3, P4 (parallel) | DSP library + vision/sources tested |
 | 5 | P4 recorder (T4.13–T4.14), P5 | End-to-end estimate from recordings and live camera |
 | 6 | P6, P7 | MVP usable on a phone (**internal demo**) |
-| 7 | P8, P9 | History, PWA, a11y, i18n |
+| 7 | P8, P9, then T7.15–T7.17 | History, PWA, a11y, i18n, step-by-step page |
 | 8 | P10 | CI fully gated (E2E, accuracy, Lighthouse) |
 | 9 | T2.3, P11 | Real recordings, validation study and tuning |
 | 10 | P12 | **v1.0.0 release** |

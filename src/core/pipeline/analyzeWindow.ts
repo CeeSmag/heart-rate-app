@@ -24,7 +24,7 @@ const MIN_SAMPLES = 16;
 export function conditionSignal(
   r: Float64Array,
   cfg: AppConfig = defaultConfig,
-): { normalized: Float64Array; filtered: Float64Array } {
+): { normalized: Float64Array; detrended: Float64Array; filtered: Float64Array } {
   const { resampleHz, detrendSec } = cfg.signal;
   const { lowHz, highHz, order, padSec } = cfg.bandpass;
   const normalized = normalizeSignal(r);
@@ -35,7 +35,25 @@ export function conditionSignal(
     (f) => butterworthBandpassH(f, lowHz, highHz, order),
     Math.round(padSec * resampleHz),
   );
-  return { normalized, filtered };
+  return { normalized, detrended, filtered };
+}
+
+/** The signal after every step, for the step-by-step page (§10.6). */
+export interface WindowTrace {
+  /** Frame rate of the camera in this window. */
+  fps: number;
+  /** Times in ms of the evenly spaced samples below. */
+  t: Float64Array;
+  resampled: Float64Array;
+  normalized: Float64Array;
+  detrended: Float64Array;
+  filtered: Float64Array;
+  /** Power spectrum of `filtered`. */
+  f: Float64Array;
+  p: Float64Array;
+  /** Sub-sample positions of the beats in `filtered`. */
+  beats: Float64Array;
+  estimate: HrEstimate;
 }
 
 /** Returns `null` if the window has too few frames, a low frame rate or a long gap. */
@@ -44,14 +62,14 @@ export function analyzeWindow(
   r: Float64Array,
   clipRatio: Float64Array,
   cfg: AppConfig = defaultConfig,
-): HrEstimate | null {
+): WindowTrace | null {
   const { resampleHz, minFps, maxGapMs } = cfg.signal;
   if (t.length < MIN_SAMPLES) return null;
   const uniform = resampleUniform(t, r, resampleHz);
   if (uniform.x.length < MIN_SAMPLES || uniform.fps < minFps || uniform.maxGapMs > maxGapMs) {
     return null;
   }
-  const { normalized, filtered } = conditionSignal(uniform.x, cfg);
+  const { normalized, detrended, filtered } = conditionSignal(uniform.x, cfg);
 
   const { lowHz, highHz } = cfg.bandpass;
   const { f, p } = powerSpectrum(filtered, resampleHz, cfg.spectrum.nfft);
@@ -62,7 +80,8 @@ export function analyzeWindow(
     minDistance: Math.round(cfg.peaks.minDistanceSec * resampleHz),
     minProminence: cfg.peaks.minProminenceStd * std(filtered),
   });
-  const bpmPeaks = hrFromPeaks(refinePeaks(filtered, peaks), resampleHz, cfg.peaks.minPeaks);
+  const beats = refinePeaks(filtered, peaks);
+  const bpmPeaks = hrFromPeaks(beats, resampleHz, cfg.peaks.minPeaks);
 
   const quality = computeQuality({
     ...cfg.quality,
@@ -77,11 +96,23 @@ export function analyzeWindow(
     meanClipRatio: mean(clipRatio),
   });
   const agree = bpmPeaks !== null && Math.abs(bpmFft - bpmPeaks) <= cfg.fusion.maxDisagreementBpm;
-  return {
+  const estimate = {
     bpm: agree ? 0.5 * (bpmFft + bpmPeaks) : bpmFft,
     bpmFft,
     bpmPeaks,
     quality,
     windowEndT: t[t.length - 1] ?? 0,
+  };
+  return {
+    fps: uniform.fps,
+    t: uniform.t,
+    resampled: uniform.x,
+    normalized,
+    detrended,
+    filtered,
+    f,
+    p,
+    beats,
+    estimate,
   };
 }
