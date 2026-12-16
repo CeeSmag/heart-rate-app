@@ -23,3 +23,5 @@ synthetic/syn_21_bad_saturated_70bpm.csv,70,synthetic-android-30fps,bad-saturate
 synthetic/syn_22_bad_pressure_76bpm.csv,76,synthetic-android-30fps,bad-pressure,IV,bad,synthetic
 synthetic/syn_23_bad_lowfps_68bpm.csv,68,synthetic-lowfps-10fps,bad-lowfps,III,bad,synthetic
 synthetic/syn_24_bad_noise_80bpm.csv,80,synthetic-android-30fps,bad-motion,V,bad,synthetic
+synthetic/syn_25_rest_40bpm.csv,40,synthetic-android-30fps,rest,III,clean,synthetic
+synthetic/syn_26_rest_47bpm.csv,47,synthetic-android-30fps,rest,II,clean,synthetic

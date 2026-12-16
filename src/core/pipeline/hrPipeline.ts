@@ -1,9 +1,10 @@
 // Streaming heart rate pipeline: FrameSamples in, live estimates and a final result out
 // (T5.1-T5.2, IMPLEMENTATION_PLAN.md §5.1). Create a new one for each measurement.
 import { ALGORITHM_VERSION, defaultConfig, type AppConfig } from '../config';
-import { iqr, mean, measureTiming, median, resampleUniform, RingBuffer } from '../dsp/index';
+import { interpolateLinearly, iqr, mean, median } from '../imageProcessing/index';
+import { measureTiming, RingBuffer } from '../dsp/index';
+import { FingerDetector } from './fingerDetector';
 import type { FrameSample, HrEstimate, MeasurementOutcome, PipelineUpdate } from '../types';
-import { FingerDetector } from '../vision/fingerDetector';
 import { analyzeWindow, conditionSignal, type WindowTrace } from './analyzeWindow';
 
 const MAX_FPS = 60;
@@ -149,7 +150,7 @@ export class HrPipeline {
       0,
       t.findIndex((v) => v >= start),
     );
-    const { x } = resampleUniform(t.slice(from), this.r.toArray().slice(from), resampleHz);
+    const { x } = interpolateLinearly(t.slice(from), this.r.toArray().slice(from), resampleHz);
     if (x.length < resampleHz) return new Float32Array(0);
     return Float32Array.from(
       conditionSignal(x, this.cfg).filtered.slice(-waveformSec * resampleHz),

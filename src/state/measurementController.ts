@@ -3,6 +3,7 @@
 import { computed, signal } from '@preact/signals';
 import { defaultConfig, type AppConfig } from '@core/config';
 import type {
+  CameraPicture,
   FrameSample,
   FrameSource,
   MeasurementOutcome,
@@ -32,6 +33,8 @@ export interface FinishedSession {
   info: SourceInfo;
   /** Brightness values, kept in memory only and never stored (§10.6). */
   samples: FrameSample[];
+  /** One picture from the start of the measurement, for the step-by-step page. Memory only too. */
+  picture: CameraPicture | null;
   /** At least one window could be analysed, so there is something to explain. */
   analyzed: boolean;
   /** `result`, `retry`, `error`, or `idle` if it was cancelled. */
@@ -53,6 +56,7 @@ interface Session {
   letSleep: Promise<() => Promise<void>>;
   info: SourceInfo | null;
   samples: FrameSample[];
+  picture: CameraPicture | null;
 }
 
 type Timer = ReturnType<typeof setTimeout>;
@@ -135,6 +139,7 @@ export class MeasurementController {
       letSleep: (this.options.keepScreenOn ?? keepScreenOn)(),
       info: null,
       samples: [],
+      picture: null,
     };
     this.session = session;
     this._finished.value = null;
@@ -223,7 +228,9 @@ export class MeasurementController {
         break;
       case 'requesting': // see open()
       case 'calibrating':
+        break;
       case 'measuring':
+        if (this.session) this.session.picture = takePicture(this.session.source);
         break;
     }
   }
@@ -274,10 +281,19 @@ export class MeasurementController {
     this._update.value = null;
     this._sample.value = null;
     this._info.value = null;
-    const { source, info, samples } = session;
+    const { source, info, samples, picture } = session;
     if (!info) return;
-    this._finished.value = { source: source.kind, info, samples, analyzed, end };
+    this._finished.value = { source: source.kind, info, samples, picture, analyzed, end };
     this.options.onSessionEnd?.(this._finished.value);
+  }
+}
+
+/** The picture only explains the measurement, so a problem with it must not end the measurement. */
+function takePicture(source: FrameSource): CameraPicture | null {
+  try {
+    return source.takePicture?.() ?? null;
+  } catch {
+    return null;
   }
 }
 

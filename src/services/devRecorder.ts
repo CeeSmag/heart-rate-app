@@ -25,6 +25,10 @@ export interface RecordingLabels {
   refBpm: number | null;
   refDevice: string;
   condition: string;
+  /** Number from the consent form, never a name. */
+  person: number | null;
+  /** Fitzpatrick scale, I to VI. */
+  skinTone: string;
 }
 
 async function send(method: string, url: string, body: unknown): Promise<string> {
@@ -38,15 +42,26 @@ async function send(method: string, url: string, body: unknown): Promise<string>
   return reply.id;
 }
 
-/** Returns the id of the stored recording. */
-export function saveRecording({ samples, source, app }: Recording): Promise<string> {
-  return send('POST', ENDPOINT, {
+const saves = new WeakMap<Recording, Promise<string>>();
+
+/**
+ * Returns the id of the stored recording. Stores each recording once, also if the form that asks
+ * for it is drawn again in another place. A failed try can be repeated.
+ */
+export function saveRecording(recording: Recording): Promise<string> {
+  const known = saves.get(recording);
+  if (known) return known;
+  const { samples, source, app } = recording;
+  const saving = send('POST', ENDPOINT, {
     samples,
     source,
     app,
     userAgent: navigator.userAgent,
     algorithmVersion: ALGORITHM_VERSION,
   });
+  saves.set(recording, saving);
+  saving.catch(() => saves.delete(recording));
+  return saving;
 }
 
 export async function labelRecording(id: string, labels: RecordingLabels): Promise<void> {

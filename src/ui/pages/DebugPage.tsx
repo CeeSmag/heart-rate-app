@@ -3,7 +3,7 @@
 // every camera measurement is also recorded (T6.7).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { AppConfig } from '@core/config';
-import { powerSpectrum, resampleUniform } from '@core/dsp/index';
+import { interpolateLinearly, powerSpectrum } from '@core/imageProcessing/index';
 import { conditionSignal } from '@core/pipeline/analyzeWindow';
 import { formatSamplesCsv } from '@core/samplesCsv';
 import type { FrameSample, FrameSource } from '@core/types';
@@ -50,7 +50,7 @@ function describe(state: MeasurementState): string {
 /** Raw red, filtered red and its spectrum over the last analysis window. */
 function analyze(samples: FrameSample[], cfg: AppConfig) {
   const { resampleHz } = cfg.signal;
-  const { x } = resampleUniform(
+  const { x } = interpolateLinearly(
     Float64Array.from(samples, (s) => s.t),
     Float64Array.from(samples, (s) => s.r),
     resampleHz,
@@ -197,7 +197,7 @@ export function DebugPage() {
         </>
       )}
       <p>
-        <a href="/">Open the app</a> <a href="/spike/">Open the camera test</a>
+        <a href="/">Open the app</a>
       </p>
       <video ref={video} class="debug-preview" muted playsInline />
     </main>

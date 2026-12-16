@@ -1,5 +1,5 @@
 // Time-domain systolic peak detection and median IBI heart rate (T3.10).
-import { median } from './stats';
+import { median } from '../imageProcessing/index';
 
 export interface FindPeaksOptions {
   minDistance: number;
