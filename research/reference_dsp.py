@@ -1,6 +1,6 @@
 """Reference Python DSP pipeline for contact smartphone PPG (Phase 2 — T2.5).
 
-Follows IMPLEMENTATION_PLAN.md §5 and Gonzalez & Woods, Digital Image Processing (4th ed.).
+Follows implementation-plan.md §5 and Gonzalez & Woods, Digital Image Processing (4th ed.).
 Uses NumPy FFT-based frequency-domain Butterworth filtering (G&W Ch. 4) — NOT SciPy filtfilt —
 so the TypeScript implementation in src/core/imageProcessing/ and src/core/dsp/ can match every intermediate stage within
 tight numerical tolerances (golden tests).

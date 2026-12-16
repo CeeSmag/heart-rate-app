@@ -1,4 +1,4 @@
-// Live camera frames reduced to FrameSamples (T4.6, IMPLEMENTATION_PLAN.md §9).
+// Live camera frames reduced to FrameSamples (T4.6, implementation-plan.md §9).
 // Image sensing and acquisition: Gonzalez & Woods, section 2.3, p. 57.
 // Image interpolation (shrinking): section 2.4, p. 77, done by the browser in `drawImage`.
 import { defaultConfig } from '@core/config';

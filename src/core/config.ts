@@ -1,4 +1,4 @@
-// Single source of truth for all algorithm and runtime parameters (IMPLEMENTATION_PLAN.md §6).
+// Single source of truth for all algorithm and runtime parameters (implementation-plan.md §6).
 // Any change to algorithm parameters must bump ALGORITHM_VERSION.
 export const ALGORITHM_VERSION = '1.2.0';
 

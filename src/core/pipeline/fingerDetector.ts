@@ -1,4 +1,4 @@
-// Finger status over time, without flicker (T4.2, IMPLEMENTATION_PLAN.md §5.1 step 2).
+// Finger status over time, without flicker (T4.2, implementation-plan.md §5.1 step 2).
 import { defaultConfig, type FingerConfig } from '../config';
 import { type ChannelStatistics, thresholdFinger } from '../imageProcessing/index';
 import type { FingerStatus } from '../types';

@@ -11,7 +11,7 @@ Chromium-based browsers on Android (Chrome ≥ 120, Samsung Internet, Edge) expo
 
 ## Decision
 
-1. **Go (Provisional):** Proceed with the pure-web PWA implementation targeting **Chromium-based browsers on Android** as the primary platform. Final sign-off is gated on completing the physical phone matrix in `docs/device-matrix.md` (≥ 2 Android devices + 1 iOS device if available).
+1. **Go (Provisional):** Proceed with the pure-web PWA implementation targeting **Chromium-based browsers on Android** as the primary platform. Final sign-off is gated on completing the physical phone matrix in `docs/study/device-matrix.md` (≥ 2 Android devices + 1 iOS device if available).
 2. **Multi-lens strategy:** Open the default rear camera (`facingMode: 'environment'`); if `getCapabilities().torch` is falsy, enumerate rear `videoinput` devices and switch to the first rear lens reporting `torch: true`.
 3. **iOS Safari strategy:** Support as **best-effort with graceful degradation** — detect `torch === 'unsupported'`, continue measurement with a clear on-screen prompt ("Flash not available. Measure near a bright lamp."), and cap confidence accordingly. A lightweight native wrapper (e.g., Capacitor) for full iOS AVFoundation torch/exposure control is deferred to the v1.1 backlog.
 4. **Frame timing strategy:** Use `HTMLVideoElement.requestVideoFrameCallback` (`mediaTime * 1000`) when available, falling back to `requestAnimationFrame` + `performance.now()`, and always resample onto a uniform 30 Hz grid.
@@ -20,7 +20,7 @@ Chromium-based browsers on Android (Chrome ≥ 120, Samsung Internet, Edge) expo
 
 - **Positive:** Clear platform expectations; no native build pipeline needed for v1.0; safe degradation on unsupported devices.
 - **Negative:** Users on iOS Safari need strong external ambient light for reliable readings until an optional native wrapper is added post-v1.0.
-- **Follow-up:** Test two Android phones and add them to `docs/device-matrix.md`.
+- **Follow-up:** Test two Android phones and add them to `docs/study/device-matrix.md`.
 
 ## Update (2026-12-16)
 

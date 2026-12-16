@@ -1,6 +1,6 @@
 # Heart Rate Web App: Implementation Plan
 
-> **Companion documents:** [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md) (the *what and why*) · [TASKS.md](./TASKS.md) (the *checklist*)
+> **Companion documents:** [docs/project/engineering-plan.md](./engineering-plan.md) (the *what and why*) · [docs/project/tasks.md](./tasks.md) (the *checklist*)
 > **This document:** the *how*: technical decisions, modules, the algorithm with its parameters, and how the parts work together.
 > **Status:** describes version 1.0.0 of the app. Last checked against the code on 2026-12-16.
 > **Textbook basis:** the image and signal processing methods follow R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th ed. (Pearson, 2018), cited below as **G&W**. Each algorithm step in §5.1 names the chapter it comes from.
@@ -329,7 +329,7 @@ Below 50 BPM the SQI is halved, and with that rejected, unless \(S_{spec}\) is a
 
 ### 5.3 Optional Variants from the Textbook (Could, Not Implemented)
 
-These extra experiments would apply more course material. **They are not implemented**, see [docs/optional-not-implemented.md](./docs/optional-not-implemented.md). If they are built, they are compared against the default rules in step 2 and only adopted if they are at least as accurate.
+These extra experiments would apply more course material. **They are not implemented**, see [docs/algorithm/optional-not-implemented.md](../algorithm/optional-not-implemented.md). If they are built, they are compared against the default rules in step 2 and only adopted if they are at least as accurate.
 
 | Variant | Description | G&W reference |
 |---|---|---|
@@ -498,7 +498,7 @@ flowchart LR
 - Only recordings with a reference heart rate can measure accuracy. The others help with finger detection, noise and rejecting bad signals.
 - Real recordings are indexed in `datasets/raw/index.csv` (same columns as `datasets/index.csv`). The committed index must not point to files that exist on one computer only.
 - Keep some sessions aside as a test set that is never used for tuning, as in T11.5.
-- Anyone else who uses the test phone must agree first (`docs/validation-protocol.md` §3).
+- Anyone else who uses the test phone must agree first (`docs/study/validation-protocol.md` §3).
 - The development computer's firewall must allow TCP port 5173 from the local network.
 
 Collecting data from the released app is a separate decision. It would need opt-in consent, a backend and a change to ADR-001.
@@ -626,7 +626,7 @@ class WorkerError             extends AppError { code = 'E_WORKER';       userMe
 
 ## 13. Implementation Phases
 
-The project was built in this order. What was done in each phase, and what is still open, is in [TASKS.md](./TASKS.md).
+The project was built in this order. What was done in each phase, and what is still open, is in [docs/project/tasks.md](./tasks.md).
 
 ```mermaid
 flowchart LR
@@ -687,7 +687,7 @@ The screens have no unit tests, the browser tests cover them.
 
 ## 15. Tooling & Scripts
 
-All commands are in the [README](./README.md#scripts).
+All commands are in the [README](../../README.md#scripts).
 
 **GitHub Actions jobs:** `quality` (audit, lint, typecheck, all Vitest tests including accuracy, build, size limit) → `e2e` and `lighthouse` in parallel, on the build of `quality`. Vercel deploys on its own (preview for PRs, production for `main`).
 

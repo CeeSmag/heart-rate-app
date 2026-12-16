@@ -1,4 +1,4 @@
-// Heart rate estimate for one analysis window (T5.1, IMPLEMENTATION_PLAN.md §5.1 steps 5-13).
+// Heart rate estimate for one analysis window (T5.1, implementation-plan.md §5.1 steps 5-13).
 // Matches `reference_dsp.analyze_window`.
 import { defaultConfig, type AppConfig } from '../config';
 import {

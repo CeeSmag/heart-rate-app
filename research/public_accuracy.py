@@ -1,4 +1,4 @@
-"""Error of the app's calculation on public recordings (T11.9, docs/public-data-results.md).
+"""Error of the app's calculation on public recordings (T11.9, docs/algorithm/public-data-results.md).
 
 Run `npm run accuracy:public`, after downloading the data as described in datasets/README.md.
 """

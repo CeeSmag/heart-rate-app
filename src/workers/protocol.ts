@@ -1,4 +1,4 @@
-// Messages between the main thread and the DSP worker (T5.3, IMPLEMENTATION_PLAN.md §7).
+// Messages between the main thread and the DSP worker (T5.3, implementation-plan.md §7).
 import type { AppConfig } from '@core/config';
 import type { FrameSample, MeasurementOutcome, PipelineUpdate } from '@core/types';
 

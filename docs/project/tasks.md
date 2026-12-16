@@ -1,8 +1,8 @@
 # Heart Rate Web App: Task Breakdown
 
-> **Companion documents:** [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md) · [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)
+> **Companion documents:** [docs/project/engineering-plan.md](./engineering-plan.md) · [docs/project/implementation-plan.md](./implementation-plan.md)
 > **How to read:** each task has an **ID**, an **estimate** (hours), its **dependencies**, and often a **Done when** criterion. Comments in the code refer to these IDs.
-> **Done tasks are kept as they were planned.** Some files got other names later, see T7.19 and [Implementation Plan §4 and §10.2](./IMPLEMENTATION_PLAN.md).
+> **Done tasks are kept as they were planned.** Some files got other names later, see T7.19 and [Implementation Plan §4 and §10.2](./implementation-plan.md).
 
 **Legend:** `P` = priority (**M**ust / **S**hould / **C**ould) · `Est` = hours · `Deps` = must be finished first
 
@@ -77,8 +77,8 @@
 - [x] **T1.4** Frame loop with `requestVideoFrameCallback`; compute mean R/G/B over the centre ROI; show live FPS · P:M · Est:1.5 · Deps:T1.1
 - [x] **T1.5** Live mean-R line plot (simple canvas) · P:M · Est:1 · Deps:T1.4
 - [x] **T1.6** "Record 30 s" button that downloads a CSV (`t,r,g,b,rStd,clipRatio`) · P:M · Est:1 · Deps:T1.4
-- [ ] **T1.7** Test on at least 3 phones (≥ 2 Android, 1 iPhone if available); fill in `docs/device-matrix.md` (torch, FPS, signal visible?) · P:M · Est:2 · Deps:T1.2–T1.6
-  - *Progress:* one iPhone works. Two Android phones are left, the checklist is in `docs/device-matrix.md`.
+- [ ] **T1.7** Test on at least 3 phones (≥ 2 Android, 1 iPhone if available); fill in `docs/study/device-matrix.md` (torch, FPS, signal visible?) · P:M · Est:2 · Deps:T1.2–T1.6
+  - *Progress:* one iPhone works. Two Android phones are left, the checklist is in `docs/study/device-matrix.md`.
 - [x] **T1.8** Write **ADR-005: Go/No-Go & supported platforms** (and ADR-001…004 and ADR-006 "Textbook basis & frequency-domain filtering" from the engineering plan) · P:M · Est:1 · Deps:T1.7
   - *Done when:* the decision is recorded, and the iOS strategy is decided (fallback or native wrapper later). *(ADR-005 accepted for 1.0.0 with one iPhone tested.)*
 
@@ -86,7 +86,7 @@
 
 ## P2: Data Collection & Python Reference
 
-- [x] **T2.1** Write `docs/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
+- [x] **T2.1** Write `docs/study/validation-protocol.md` (a short pilot version: consent, procedure, reference device) · P:M · Est:1.5 · Deps:T1.8
 - [x] **T2.2** Set up the Python environment: `research/requirements.txt`, venv, Jupyter · P:M · Est:0.5 · Deps:T0.7
 - [ ] **T2.3** Record ≥ 20 full measurements with the development recorder (T4.14) while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/raw/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T2.1, T4.14
   - *When:* together with P11, before T11.5. The recordings are used to improve the algorithm once the app is complete. T6.7 saves every measurement until then.
@@ -96,7 +96,7 @@
 - [x] **T2.5** `reference_dsp.py`: resample → normalise → detrend → frequency-domain Butterworth (NumPy FFT → H(f) → IFFT, G&W Ch. 4) → FFT + peaks → SQI → final BPM (spec in Implementation Plan §5) · P:M · Est:4 · Deps:T2.2
 - [x] **T2.6** `notebooks/02_tune.ipynb`: grid search over window length, band edges, detrend window and SQI threshold; report MAE · P:M · Est:3 · Deps:T2.4, T2.5
   - *Done when:* MAE ≤ 5 BPM on clean sessions. *(Pilot result: clean MAE = 0.28 BPM, RMSE = 0.53 BPM, 18/18 clean valid, 6/6 bad rejected.)*
-- [x] **T2.7** Copy the tuned parameters into `src/core/config.ts`; record the rationale in `docs/algorithm.md`, with the G&W chapter and formula for each step · P:M · Est:1 · Deps:T2.6
+- [x] **T2.7** Copy the tuned parameters into `src/core/config.ts`; record the rationale in `docs/algorithm/algorithm.md`, with the G&W chapter and formula for each step · P:M · Est:1 · Deps:T2.6
 - [x] **T2.8** `export_golden.py`: export input/intermediate/output vectors as JSON to `tests/fixtures/golden/` · P:M · Est:1.5 · Deps:T2.5
 - [x] **T2.9** Track datasets with Git LFS (or external storage plus a download script); add `datasets/README.md` with consent/anonymisation notes · P:S · Est:0.5 · Deps:T2.3
 
@@ -143,13 +143,13 @@
   - *How:* open `/?debug=1` on the phone, tap **Start camera**, then cover and uncover the lens.
   - *Progress:* on an iPhone the camera and torch work. Only the first frame was read, because WebKit leaves `mediaTime` at 0 for camera streams; fixed and confirmed on the phone. Two more phones are left.
 - [ ] **T4.11** *(optional, not implemented)* HSI finger detection: convert the ROI mean colour to HSI and threshold hue/saturation/intensity (G&W Ch. 6); compare with the R/G rule on the dataset · P:C · Est:1.5 · Deps:T4.2, T2.3
-  - *Not implemented:* left out on purpose, see [docs/optional-not-implemented.md](./docs/optional-not-implemented.md).
+  - *Not implemented:* left out on purpose, see [docs/algorithm/optional-not-implemented.md](../algorithm/optional-not-implemented.md).
 - [ ] **T4.12** *(optional, not implemented)* Otsu threshold on the ROI red-channel histogram as a finger-coverage measure (G&W Ch. 10); compare with the fixed `minRed` rule · P:C · Est:1.5 · Deps:T4.1, T2.3
-  - *Not implemented:* left out on purpose, see [docs/optional-not-implemented.md](./docs/optional-not-implemented.md).
+  - *Not implemented:* left out on purpose, see [docs/algorithm/optional-not-implemented.md](../algorithm/optional-not-implemented.md).
 - [x] **T4.13** Development recorder, server side: a Vite plugin that runs only with `npm run dev` and saves each recording sent by a phone on the same Wi-Fi to `datasets/raw/` (signal CSV + metadata) (Implementation Plan §9.1) · P:M · Est:2 · Deps:T4.7
   - *Done when:* invalid or oversized requests are rejected, and the production build contains no recorder code.
 - [x] **T4.14** Development recorder, phone side: the debug page saves **every** camera session of 10 s or more by itself when it stops, then offers optional fields for the oximeter reading and the condition · P:M · Est:2 · Deps:T4.10, T4.13
-  - *Done when:* a session on a real phone shows up in `datasets/raw/` without tapping "save"; `datasets/README.md` and `docs/validation-protocol.md` describe the new procedure.
+  - *Done when:* a session on a real phone shows up in `datasets/raw/` without tapping "save"; `datasets/README.md` and `docs/study/validation-protocol.md` describe the new procedure.
   - *Progress:* confirmed on an iPhone on 2026-12-15 (32 s at 30 fps).
 
 ---
@@ -201,7 +201,7 @@
 - [x] **T7.14** Haptic feedback on start/end (`navigator.vibrate`) when supported · P:C · Est:0.5 · Deps:T7.9
 - [x] **T7.15** `core/pipeline/explain.ts`: the signal after every processing step of each window, from the same code that calculates the result (Implementation Plan §10.6) · P:M · Est:2 · Deps:T5.2
 - [x] **T7.16** `StepsPage` (`#/steps`) for advanced users: the steps in order with a graph and a short explanation each, up to the final heart rate; opened from the result, from a failed measurement and from home · P:M · Est:3 · Deps:T7.15, T7.11, T9.4
-- [x] **T7.17** Keep the signal of the latest measurement in memory only, and say so in `PRIVACY.md` · P:M · Est:1 · Deps:T7.16, T9.6
+- [x] **T7.17** Keep the signal of the latest measurement in memory only, and say so in `docs/privacy.md` · P:M · Est:1 · Deps:T7.16, T9.6
   - *When:* T7.15 to T7.17 were added after P9 and are done before P10, so that the browser tests cover the page.
 - [x] **T7.18** Show every technique from the textbook on the step-by-step page, with section and page: region of interest, shrinking, RGB channels, histogram and thresholding on a camera picture, then box filter, padding and Hann window on the signal · P:M · Est:4 · Deps:T7.16
 - [x] **T7.19** Name the code after the techniques: `core/imageProcessing/` has one file per technique of the book, `core/dsp/` only our own methods. The old file names in P3 and P4 are from before this · P:M · Est:2 · Deps:T7.18
@@ -229,7 +229,7 @@
 - [x] **T9.3** Enable Dependabot/Renovate and run `npm audit` in CI · P:M · Est:0.5 · Deps:T0.9
 - [x] **T9.4** i18n helper and `en.json` / `tr.json`; extract all strings · P:S · Est:2.5 · Deps:P7
 - [x] **T9.5** `AboutPage`: how it works, privacy statement, version and algorithm version, medical disclaimer · P:M · Est:1.5 · Deps:T7.3
-- [x] **T9.6** Write `PRIVACY.md` (no data leaves the device; local storage only; how to delete it) · P:M · Est:1 · Deps:–
+- [x] **T9.6** Write `docs/privacy.md` (no data leaves the device; local storage only; how to delete it) · P:M · Est:1 · Deps:–
 - [ ] **T9.7** Accessibility audit with axe DevTools and Lighthouse; fix contrast, labels, focus order and touch targets · P:M · Est:2.5 · Deps:P7
   - *Progress:* contrast, names of controls, focus order, headings and touch targets checked with Chromium on every screen in both languages, nothing open. Lighthouse gives 100 for accessibility on home, about, results and guide (T10.6). axe DevTools itself was not run.
 - [ ] **T9.8** Screen-reader pass (TalkBack): the result is announced and every control is labelled · P:S · Est:1 · Deps:T9.7
@@ -255,8 +255,8 @@
 
 ## P11: Validation Study & Tuning
 
-- [x] **T11.1** Finalise `docs/validation-protocol.md`: participants (≥ 20, Fitzpatrick I–VI), conditions, consent form, data handling · P:M · Est:2 · Deps:T2.1
-  - *Note:* with `docs/consent-form.md` in English and Turkish, still to be checked by the teacher or ethics board (T11.2). Own recordings of the developer may start before that.
+- [x] **T11.1** Finalise `docs/study/validation-protocol.md`: participants (≥ 20, Fitzpatrick I–VI), conditions, consent form, data handling · P:M · Est:2 · Deps:T2.1
+  - *Note:* with `docs/study/consent-form.md` in English and Turkish, still to be checked by the teacher or ethics board (T11.2). Own recordings of the developer may start before that.
 - [ ] **T11.2** Get ethics approval if this is an academic project · P:M · Est:2 · Deps:T11.1
 - [ ] **T11.3** Run the study: 3 × 30 s per participant per condition, recording app and reference values (app from `npm run dev`, which saves every measurement) · P:M · Est:8 · Deps:T11.2, P9
 - [ ] **T11.4** `notebooks/03_bland_altman.ipynb`: MAE, RMSE, MAPE, Pearson r, Bland–Altman plot, failure rate, breakdown per device and skin tone · P:M · Est:3 · Deps:T11.3
@@ -264,8 +264,8 @@
 - [ ] **T11.5** Tune parameters on a **training split** and evaluate on a held-out **test split** (to avoid overfitting) · P:M · Est:3 · Deps:T11.4
 - [ ] **T11.6** Update `config.ts`, bump `ALGORITHM_VERSION`, refresh the golden fixtures and regression baseline · P:M · Est:1.5 · Deps:T11.5
   - *Progress:* done for v1.2.0 (slow heart rates). To be repeated if T11.5 changes more.
-- [ ] **T11.7** Write `docs/validation-report.md`: dataset, results, plots, limitations, fairness findings · P:M · Est:2 · Deps:T11.5
-- [x] **T11.9** Test the calculation on public phone camera recordings with a reference heart rate (`npm run accuracy:public`, `docs/public-data-results.md`) · P:S · Est:3 · Deps:T5.6
+- [ ] **T11.7** Write `docs/study/validation-report.md`: dataset, results, plots, limitations, fairness findings · P:M · Est:2 · Deps:T11.5
+- [x] **T11.9** Test the calculation on public phone camera recordings with a reference heart rate (`npm run accuracy:public`, `docs/algorithm/public-data-results.md`) · P:S · Est:3 · Deps:T5.6
   - *Found and fixed in v1.2.0:* heart rates around 40 BPM were shown doubled with high confidence, and 44 to 48 BPM often gave no result.
   - *Found, for T11.5:* single parts with a bad signal are not rejected reliably enough.
 - [ ] **T11.8** Usability test with ≥ 5 first-time users; log issues and fix the top 3 · P:S · Est:0.5+ · Deps:P7

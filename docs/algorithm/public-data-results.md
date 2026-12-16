@@ -18,7 +18,7 @@
 | Welltory (Neshitov et al. 2021) | 21 recordings of 13 people | Chest strap | 61 whole measurements of 24 s |
 | BUT PPG 2.0.0 (Nemcova et al. 2024) | 30 people, only finger recordings | ECG | 1,926 single parts of 10 s |
 
-Sources and licences are in [`datasets/README.md`](../datasets/README.md). The reference is the average over exactly the seconds that the app measures.
+Sources and licences are in [`datasets/README.md`](../../datasets/README.md). The reference is the average over exactly the seconds that the app measures.
 
 ## Whole Measurements
 

@@ -1,5 +1,6 @@
 // Browser tests of the production build with a fake camera (T10.2).
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
@@ -7,9 +8,9 @@ const PORT = 4173;
 const installed = process.env.CI ? undefined : ['/usr/bin/chromium'].find((p) => existsSync(p));
 
 export default defineConfig({
-  testDir: 'tests/e2e',
-  globalSetup: './tests/e2e/support/videos.ts',
-  outputDir: 'test-results',
+  testDir: './e2e',
+  globalSetup: './e2e/support/videos.ts',
+  outputDir: '../test-results',
   // A measurement takes 24 s of real time.
   timeout: 60_000,
   expect: { timeout: 5_000 },
@@ -28,6 +29,7 @@ export default defineConfig({
   webServer: {
     // CI has the build already. Anywhere else, never test an old one by accident.
     command: `${process.env.CI ? '' : 'npm run build && '}node tools/serveDist.ts`,
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: { PORT: String(PORT) },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,

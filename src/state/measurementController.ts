@@ -1,5 +1,5 @@
 // Runs a measurement: camera, torch, worker, wake lock and timers around the state machine
-// (T6.3, IMPLEMENTATION_PLAN.md §8). The UI reads the signals and calls start/cancel/close.
+// (T6.3, implementation-plan.md §8). The UI reads the signals and calls start/cancel/close.
 import { computed, signal } from '@preact/signals';
 import { defaultConfig, type AppConfig } from '@core/config';
 import type {

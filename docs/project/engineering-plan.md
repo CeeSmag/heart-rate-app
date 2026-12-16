@@ -1,7 +1,7 @@
 # Heart Rate Web App: Software Engineering Plan
 
 > **Project:** a web application that measures heart rate (BPM) with the phone's camera and flashlight, using **only classical image and signal processing** (no machine learning).
-> **This document:** the *what and why*: goals, requirements and how far they are met, architecture, testing, risks. The *how* is in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), open work in [TASKS.md](./TASKS.md).
+> **This document:** the *what and why*: goals, requirements and how far they are met, architecture, testing, risks. The *how* is in [docs/project/implementation-plan.md](./implementation-plan.md), open work in [docs/project/tasks.md](./tasks.md).
 > **Status:** describes version 1.0.0. Last checked against the code on 2026-12-16.
 
 ## Table of Contents
@@ -76,7 +76,7 @@ A free web app that runs in the phone's browser, needs no installation, and meas
 | Performance | At least 25 pictures per second | 30 on the tested iPhone. Not measured on a mid-range phone (T5.8) |
 | Privacy | No pictures or health data leave the phone | Met |
 | Security | HTTPS only, strict security headers | Met |
-| Compatibility | Chrome on Android first, iPhones as well as possible | One iPhone tested. Android only simulated, see [device matrix](./docs/device-matrix.md) |
+| Compatibility | Chrome on Android first, iPhones as well as possible | One iPhone tested. Android only simulated, see [device matrix](../study/device-matrix.md) |
 | Usability | First-time users need no instructions | Not tested with people (T11.8) |
 | Accessibility | WCAG 2.2 AA | Contrast, names, focus order, headings and touch targets checked. Screen reader and axe are open (T9.7, T9.8) |
 | Offline | Works after the first visit | Met in Chromium. Installing it on a phone is not checked |
@@ -95,13 +95,13 @@ A free web app that runs in the phone's browser, needs no installation, and meas
 - **Too much light** makes pixels reach 255, where the pulse is lost. The share of such pixels is part of the finger check and the quality index.
 - **Pressing hard** pushes the blood out of the fingertip. The guide and the tips say so.
 
-The main technical risk, flash and camera control in a browser, was tried first with a small test page. It was removed for version 1.0.0. The decision is in [ADR-005](./docs/adr/005-go-no-go-and-supported-platforms.md).
+The main technical risk, flash and camera control in a browser, was tried first with a small test page. It was removed for version 1.0.0. The decision is in [ADR-005](../adr/005-go-no-go-and-supported-platforms.md).
 
 ---
 
 ## 4. Architecture
 
-A static single page app without a backend, installable as a PWA. The calculation is pure TypeScript without browser functions, so it can be tested on its own. ESLint checks which layer may use which ([IMPLEMENTATION_PLAN.md §3](./IMPLEMENTATION_PLAN.md#3-module-map--dependency-rules)).
+A static single page app without a backend, installable as a PWA. The calculation is pure TypeScript without browser functions, so it can be tested on its own. ESLint checks which layer may use which ([docs/project/implementation-plan.md §3](./implementation-plan.md#3-module-map--dependency-rules)).
 
 ```mermaid
 flowchart LR
@@ -124,9 +124,9 @@ flowchart LR
     SM --> STORE
 ```
 
-- **Order of the calculation:** README, [Method](./README.md#method). Formulas: [docs/algorithm.md](./docs/algorithm.md).
-- **States of a measurement:** [IMPLEMENTATION_PLAN.md §8](./IMPLEMENTATION_PLAN.md#8-measurement-state-machine).
-- **Folders:** README, [Folder layout](./README.md#folder-layout).
+- **Order of the calculation:** README, [Method](../../README.md#method). Formulas: [docs/algorithm/algorithm.md](../algorithm/algorithm.md).
+- **States of a measurement:** [docs/project/implementation-plan.md §8](./implementation-plan.md#8-measurement-state-machine).
+- **Folders:** README, [Folder layout](../../README.md#folder-layout).
 - **`FrameSource`:** the calculation gets its data from a camera, a recording or a signal generator. This makes it testable without a phone.
 - **All parameters** are in `src/core/config.ts`. The calculation has its own version, which is saved with every result.
 
@@ -134,12 +134,12 @@ flowchart LR
 
 | ADR | Decision |
 |---|---|
-| [001](./docs/adr/001-client-only-architecture.md) | No backend, everything stays on the phone |
-| [002](./docs/adr/002-dsp-in-web-worker.md) | The calculation runs in a Web Worker |
-| [003](./docs/adr/003-dual-estimator-fft-and-peaks.md) | Heart rate from the spectrum, checked with single beats |
-| [004](./docs/adr/004-typescript-strict-mode.md) | TypeScript in strict mode |
-| [005](./docs/adr/005-go-no-go-and-supported-platforms.md) | A web app instead of a native app, supported phones |
-| [006](./docs/adr/006-textbook-basis-and-frequency-domain-filtering.md) | Methods from the textbook, filtering in the frequency domain |
+| [001](../adr/001-client-only-architecture.md) | No backend, everything stays on the phone |
+| [002](../adr/002-dsp-in-web-worker.md) | The calculation runs in a Web Worker |
+| [003](../adr/003-dual-estimator-fft-and-peaks.md) | Heart rate from the spectrum, checked with single beats |
+| [004](../adr/004-typescript-strict-mode.md) | TypeScript in strict mode |
+| [005](../adr/005-go-no-go-and-supported-platforms.md) | A web app instead of a native app, supported phones |
+| [006](../adr/006-textbook-basis-and-frequency-domain-filtering.md) | Methods from the textbook, filtering in the frequency domain |
 
 ---
 
@@ -167,12 +167,12 @@ The FFT and the filters are written by hand, because showing how they work is th
 
 ## 6. Development Process
 
-- **Order:** the riskiest parts first (camera and flash), then a Python prototype of the calculation, then the TypeScript version, then the app around it. The phases are in [TASKS.md](./TASKS.md).
+- **Order:** the riskiest parts first (camera and flash), then a Python prototype of the calculation, then the TypeScript version, then the app around it. The phases are in [docs/project/tasks.md](./tasks.md).
 - **Branches:** `main` is always ready to be released. Pull requests need the three checks `quality`, `e2e` and `lighthouse`. The owner can also push directly, then the checks run afterwards.
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/), checked by a hook.
-- **Versions** follow [Semantic Versioning](https://semver.org/), with a tag and an entry in the [changelog](./CHANGELOG.md).
-- **Deployment:** Vercel publishes every push to `main` and gives every pull request a preview ([docs/deployment.md](./docs/deployment.md)). An older version can be restored there.
-- **Rules for changes** are in [CONTRIBUTING.md](./CONTRIBUTING.md).
+- **Versions** follow [Semantic Versioning](https://semver.org/), with a tag and an entry in the [changelog](../../CHANGELOG.md).
+- **Deployment:** Vercel publishes every push to `main` and gives every pull request a preview ([docs/deployment.md](../deployment.md)). An older version can be restored there.
+- **Rules for changes** are in [.github/CONTRIBUTING.md](../../.github/CONTRIBUTING.md).
 
 ---
 
@@ -187,7 +187,7 @@ The FFT and the filters are written by hand, because showing how they work is th
 | Public recordings | Run by hand, see §8 |
 | Browser tests | A whole measurement with a generated finger video, also without a flash, without a finger, without a pulse, with the finger lifted, cancelled, refused, offline, in Turkish and with an upright camera picture. The flash must be off afterwards |
 | Lighthouse and size | At least 90 in every category, at most 200 kB |
-| By hand | On real phones, see [device matrix](./docs/device-matrix.md) |
+| By hand | On real phones, see [device matrix](../study/device-matrix.md) |
 
 The screens have no unit tests, the browser tests cover them. All of this except the public recordings and the tests by hand runs on GitHub for every change.
 
@@ -199,18 +199,18 @@ Tests show that the code does what was designed. Only a comparison with a refere
 
 | Stage | State |
 |---|---|
-| Calculation on public phone camera recordings | Done, [results](./docs/public-data-results.md) |
+| Calculation on public phone camera recordings | Done, [results](../algorithm/public-data-results.md) |
 | Own recordings of the developer | Started, 3 measurements |
 | Study with other people | Not started. Needs participants, and an approval if it is for a course |
 
-Who is measured, how, and how the results are calculated is fixed in advance in the [validation protocol](./docs/validation-protocol.md), with a [consent form](./docs/consent-form.md). The study would be reported in `docs/validation-report.md`, which does not exist yet.
+Who is measured, how, and how the results are calculated is fixed in advance in the [validation protocol](../study/validation-protocol.md), with a [consent form](../study/consent-form.md). The study would be reported in `docs/study/validation-report.md`, which does not exist yet.
 
 ---
 
 ## 9. Security, Privacy and Law
 
-- **Privacy:** the pictures are processed in memory and never stored or sent. Only results are saved, on the phone, and can be deleted in the app. No analytics, no crash reports, no third-party code. Details are in [PRIVACY.md](./PRIVACY.md).
-- **Security headers:** only the app's own files may run, only the app may use the camera, no connections to other servers ([docs/deployment.md](./docs/deployment.md)).
+- **Privacy:** the pictures are processed in memory and never stored or sent. Only results are saved, on the phone, and can be deleted in the app. No analytics, no crash reports, no third-party code. Details are in [docs/privacy.md](../privacy.md).
+- **Security headers:** only the app's own files may run, only the app may use the camera, no connections to other servers ([docs/deployment.md](../deployment.md)).
 - **Dependencies:** `npm audit` runs on GitHub for every change, Dependabot suggests updates every month.
 - **Not a medical device:** apps that claim to diagnose can fall under medical device law. This one is for education and says so on the home and result screens.
 - **Health data** is specially protected by law (GDPR, KVKK), which is another reason to keep it on the phone.
@@ -241,7 +241,7 @@ All of this is possible without machine learning:
 
 - Better rejection of bad signals, and the study of §8
 - Locking exposure and white balance once the finger is on, where the phone allows it. The code exists, but has to be compared on recordings first
-- Two more techniques from the textbook: [docs/optional-not-implemented.md](./docs/optional-not-implemented.md)
+- Two more techniques from the textbook: [docs/algorithm/optional-not-implemented.md](../algorithm/optional-not-implemented.md)
 - Heart rate variability from the times between beats. It needs a higher frame rate and more exact beats
 - Breathing rate from the slow changes of the signal
 - Measuring from the face with the front camera
@@ -253,7 +253,7 @@ Blood oxygen would need calibration and is strictly regulated, so it is not plan
 
 ## 12. References
 
-- **R. C. Gonzalez, R. E. Woods (2018). *Digital Image Processing*, 4th ed., global edition. Pearson.** Main reference. Sections and pages of each technique are in the [README](./README.md#method).
+- **R. C. Gonzalez, R. E. Woods (2018). *Digital Image Processing*, 4th ed., global edition. Pearson.** Main reference. Sections and pages of each technique are in the [README](../../README.md#method).
 - J. Allen (2007). *Photoplethysmography and its application in clinical physiological measurement.* Physiological Measurement, 28(3).
 - E. Jonathan, M. Leahy (2010). *Investigating a smartphone imaging unit for photoplethysmography.* Physiological Measurement, 31(11).
 - C. G. Scully et al. (2012). *Physiological parameter monitoring from optical recordings with a mobile phone.* IEEE Transactions on Biomedical Engineering, 59(2).

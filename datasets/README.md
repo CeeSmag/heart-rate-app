@@ -10,7 +10,7 @@ Recordings used to develop the calculation and to test its accuracy.
 
 ## Public Recordings (`datasets/public/`)
 
-Recordings of other research groups, used to test the calculation (`docs/public-data-results.md`). **Git-ignored**, because they are big and have their own licences. To repeat the test, unpack each download so that its files are in the folder of the table, then run `npm run accuracy:public`.
+Recordings of other research groups, used to test the calculation (`docs/algorithm/public-data-results.md`). **Git-ignored**, because they are big and have their own licences. To repeat the test, unpack each download so that its files are in the folder of the table, then run `npm run accuracy:public`.
 
 | Folder | Source | Licence | Cite |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Recordings of other research groups, used to test the calculation (`docs/public-
 1. **Never commit recordings of people.** The repository is public, and `datasets/raw/` is ignored in `.gitignore`.
 2. **Use person numbers only** (1, 2, …). Do not include participant names, dates of birth, or device serial numbers.
 3. **Only 1D ROI aggregates** (`t,r,g,b,rStd,clipRatio`) are stored — never video frames or images of fingers.
-4. Participants can have their recordings deleted, see the [validation protocol](../docs/validation-protocol.md).
+4. Participants can have their recordings deleted, see the [validation protocol](../docs/study/validation-protocol.md).
 
 ## Generated Recordings
 

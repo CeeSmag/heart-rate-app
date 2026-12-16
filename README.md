@@ -63,7 +63,7 @@ The mean red values of all frames form a 1D signal. The same techniques work on 
 
 **Not from the book:** finding single heartbeats, the check for an echo at twice the heart rate, and the signal quality score that rejects bad readings. These are in [`src/core/dsp/`](./src/core/dsp/).
 
-All the parameters (thresholds, cut-off frequencies, window lengths) are in one config file so they can be tuned and tested. More detail is in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md#5-algorithm-specification-v1).
+All the parameters (thresholds, cut-off frequencies, window lengths) are in one config file so they can be tuned and tested. More detail is in the [implementation plan](./docs/project/implementation-plan.md#5-algorithm-specification-v1).
 
 ## Project status
 
@@ -75,7 +75,7 @@ Version 1.0.0, see the [changelog](./CHANGELOG.md). What is left:
 | Check on Android phones | Used on one real phone so far, an iPhone |
 | Screen reader and axe check | Contrast, names, headings and Lighthouse (100) are checked |
 
-Detailed tasks are in [TASKS.md](./TASKS.md).
+Detailed tasks are in the [task list](./docs/project/tasks.md).
 
 ## Results
 
@@ -83,10 +83,10 @@ Detailed tasks are in [TASKS.md](./TASKS.md).
 
 | Test | Average error | Meaning |
 | --- | --- | --- |
-| Its calculation on public phone camera recordings, whole measurements of 19 people | 1.2 to 1.3 BPM | Good sign for the calculation, not a test of the app itself. [Details](./docs/public-data-results.md) |
+| Its calculation on public phone camera recordings, whole measurements of 19 people | 1.2 to 1.3 BPM | Good sign for the calculation, not a test of the app itself. [Details](./docs/algorithm/public-data-results.md) |
 | The app against an upper arm blood pressure monitor, 3 measurements of 1 person at rest | 1.3 BPM | Works in principle, far too few for a conclusion |
 
-The goal is an average error of 5 BPM or less at rest. How it would be tested properly is in the [validation protocol](./docs/validation-protocol.md).
+The goal is an average error of 5 BPM or less at rest. How it would be tested properly is in the [validation protocol](./docs/study/validation-protocol.md).
 
 **Known limits:**
 
@@ -105,7 +105,7 @@ npm run dev
 
 The dev server runs on `https://localhost:5173` with a self-signed certificate.
 
-**Testing on a phone:** connect the phone to the same Wi-Fi and open `https://<your-pc-ip>:5173` (`npm run dev` prints the address next to *Network*). Accept the certificate warning. If it doesn't load, allow port 5173 in the firewall of the computer. Measurements made this way are saved on the computer, see [PRIVACY.md](./PRIVACY.md#development). HTTPS is required because browsers only allow camera access over a secure connection.
+**Testing on a phone:** connect the phone to the same Wi-Fi and open `https://<your-pc-ip>:5173` (`npm run dev` prints the address next to *Network*). Accept the certificate warning. If it doesn't load, allow port 5173 in the firewall of the computer. Measurements made this way are saved on the computer, see [docs/privacy.md](./docs/privacy.md#development). HTTPS is required because browsers only allow camera access over a secure connection.
 
 ## Scripts
 
@@ -127,28 +127,34 @@ The dev server runs on `https://localhost:5173` with a self-signed certificate.
 ## Folder layout
 
 ```
-src/core       pure image + signal processing code, no browser APIs (lint enforces this)
-src/services   camera, flash, storage
-src/workers    web worker that runs the signal processing
-src/state      measurement state machine
-src/ui         pages and components (Preact)
-tests/         unit, e2e, fixtures, accuracy
-docs/adr       architecture decision records
-research/      Python reference implementation + notebooks
+src/core        pure image + signal processing code, no browser APIs (lint enforces this)
+src/services    camera, flash, storage
+src/workers     web worker that runs the signal processing
+src/state       measurement state machine
+src/ui          pages and components (Preact)
+public          icons
+tests           unit, e2e, fixtures, accuracy
+tools           development recorder, size check, server for the browser tests
+research        Python reference implementation + notebooks
+datasets        generated recordings for the tests, own ones stay out of Git
+docs/project    engineering plan, implementation plan, tasks
+docs/algorithm  formulas, optional techniques, results on public recordings
+docs/study      how to test with people and on phones
+docs/adr        architecture decision records
 ```
 
 ## Documents
 
-- [CHANGELOG.md](./CHANGELOG.md) & [CONTRIBUTING.md](./CONTRIBUTING.md)
-- [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md): requirements and their status, architecture, testing, risks
-- [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md): technical decisions and the algorithm specification
-- [TASKS.md](./TASKS.md): task breakdown and progress
-- [docs/algorithm.md](./docs/algorithm.md): DSP formulas, parameters, and Gonzalez & Woods references
-- [docs/optional-not-implemented.md](./docs/optional-not-implemented.md): techniques from the book that were left out (Otsu's method, HSI color model)
-- [docs/public-data-results.md](./docs/public-data-results.md): accuracy on public recordings
-- [docs/validation-protocol.md](./docs/validation-protocol.md), [docs/consent-form.md](./docs/consent-form.md) & [docs/device-matrix.md](./docs/device-matrix.md): how to test the app with people and on phones
+- [Changelog](./CHANGELOG.md) & [how to contribute](./.github/CONTRIBUTING.md)
+- [Engineering plan](./docs/project/engineering-plan.md): requirements and their status, architecture, testing, risks
+- [Implementation plan](./docs/project/implementation-plan.md): technical decisions and the algorithm specification
+- [Tasks](./docs/project/tasks.md): task breakdown and progress
+- [Algorithm](./docs/algorithm/algorithm.md): DSP formulas, parameters, and Gonzalez & Woods references
+- [Optional techniques](./docs/algorithm/optional-not-implemented.md): techniques from the book that were left out (Otsu's method, HSI color model)
+- [Results on public recordings](./docs/algorithm/public-data-results.md): accuracy on public recordings
+- [Study protocol](./docs/study/validation-protocol.md), [consent form](./docs/study/consent-form.md) & [tested phones](./docs/study/device-matrix.md): how to test the app with people and on phones
 - [datasets/README.md](./datasets/README.md): the recordings and their format
-- [docs/deployment.md](./docs/deployment.md) & `docs/adr/001–006`: Vercel deployment guide & Architecture Decision Records
+- [Deployment](./docs/deployment.md) & `docs/adr/001–006`: Vercel deployment guide & Architecture Decision Records
 
 ## References
 
@@ -158,7 +164,7 @@ research/      Python reference implementation + notebooks
 
 ## Privacy
 
-Pictures and results never leave the phone. See [PRIVACY.md](PRIVACY.md).
+Pictures and results never leave the phone. See the [privacy page](./docs/privacy.md).
 
 ## License
 

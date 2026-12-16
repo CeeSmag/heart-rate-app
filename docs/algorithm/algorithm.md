@@ -2,7 +2,7 @@
 
 > **Textbook basis:** R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th ed. (Pearson, 2018), cited as **G&W**.
 > **Algorithm version:** `1.2.0` (matches `ALGORITHM_VERSION` in `src/core/config.ts` and `research/reference_dsp.py`).
-> **Files:** techniques from the book are in `src/core/imageProcessing/`, one file each, with section and page. Our own methods are in `src/core/dsp/`. The [README](../README.md#method) has the full table.
+> **Files:** techniques from the book are in `src/core/imageProcessing/`, one file each, with section and page. Our own methods are in `src/core/dsp/`. The [README](../../README.md#method) has the full table.
 > **No machine learning:** every stage is deterministic classical image and signal processing.
 
 ---
@@ -127,7 +127,7 @@ Video Frame (320×240, ~30 fps)
 
 ## 3. Pilot Tuning Rationale (T2.6)
 
-Grid search in [`research/notebooks/02_tune.ipynb`](../research/notebooks/02_tune.ipynb) evaluated 81 combinations across `windowSec ∈ {8, 10, 12}`, `(lowHz, highHz) ∈ {(0.65, 3.5), (0.7, 3.5), (0.7, 3.8)}`, `detrendSec ∈ {0.8, 1.0, 1.5}`, and `sqi.accept ∈ {0.45, 0.50, 0.55}` on the 24-session synthetic pilot dataset (18 clean rest/post-exercise + 6 bad motion/saturated/low-FPS):
+Grid search in [`research/notebooks/02_tune.ipynb`](../../research/notebooks/02_tune.ipynb) evaluated 81 combinations across `windowSec ∈ {8, 10, 12}`, `(lowHz, highHz) ∈ {(0.65, 3.5), (0.7, 3.5), (0.7, 3.8)}`, `detrendSec ∈ {0.8, 1.0, 1.5}`, and `sqi.accept ∈ {0.45, 0.50, 0.55}` on the 24-session synthetic pilot dataset (18 clean rest/post-exercise + 6 bad motion/saturated/low-FPS):
 
 | Metric | Baseline `v1.0.0` (`defaultConfig`) | `v1.1.0` (sub-sample peaks) | Gate |
 |---|---|---|---|
@@ -138,7 +138,7 @@ Grid search in [`research/notebooks/02_tune.ipynb`](../research/notebooks/02_tun
 
 These results are for the 24 sessions of that time. With v1.2.0 and the two slow sessions added since, the MAE is still 0.00 BPM, with 20 of 20 clean sessions valid and 6 of 6 bad ones rejected. Errors are computed on the final BPM, which is rounded to a whole number, against synthetic recordings with whole-number reference rates. The grid search itself was run on v1.0.0.
 
-For v1.1.0, keeping `windowSec = 10`, `bandpass = [0.7, 3.5] Hz`, `order = 2`, `detrendSec = 1.0`, and `sqi.accept = 0.5` balances spectral resolution (~0.1 Hz main-lobe width), physiological range (42–210 BPM), and responsiveness on a 20 s measurement. All parameters live in [`src/core/config.ts`](../src/core/config.ts). Checking them with recordings of people is part of the open study (T11.5).
+For v1.1.0, keeping `windowSec = 10`, `bandpass = [0.7, 3.5] Hz`, `order = 2`, `detrendSec = 1.0`, and `sqi.accept = 0.5` balances spectral resolution (~0.1 Hz main-lobe width), physiological range (42–210 BPM), and responsiveness on a 20 s measurement. All parameters live in [`src/core/config.ts`](../../src/core/config.ts). Checking them with recordings of people is part of the open study (T11.5).
 
 ## 4. Slow Heart Rates (v1.2.0)
 

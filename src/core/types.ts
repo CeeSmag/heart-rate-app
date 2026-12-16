@@ -1,4 +1,4 @@
-// Core data types and interfaces (IMPLEMENTATION_PLAN.md §4).
+// Core data types and interfaces (implementation-plan.md §4).
 // Pure TypeScript types — no browser/DOM dependencies.
 
 /** One reduced video frame. Produced on the main thread, consumed by the worker. */

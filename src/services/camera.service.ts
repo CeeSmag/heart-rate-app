@@ -1,4 +1,4 @@
-// Rear camera access (T4.4, IMPLEMENTATION_PLAN.md §9).
+// Rear camera access (T4.4, implementation-plan.md §9).
 import { defaultConfig } from '@core/config';
 import {
   CameraUnavailableError,

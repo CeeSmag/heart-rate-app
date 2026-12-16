@@ -1,4 +1,4 @@
-// Saved measurements in IndexedDB (T8.1, IMPLEMENTATION_PLAN.md §11). Only results are stored,
+// Saved measurements in IndexedDB (T8.1, implementation-plan.md §11). Only results are stored,
 // never pictures or the raw signal.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { MeasurementResult, SourceInfo } from '@core/types';

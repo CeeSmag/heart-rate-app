@@ -1,5 +1,5 @@
 // Every technique the measurement went through, with the user's own data (T7.16, T7.18,
-// IMPLEMENTATION_PLAN.md §10.6). For advanced users, opened from a finished measurement.
+// implementation-plan.md §10.6). For advanced users, opened from a finished measurement.
 import { useMemo, useState } from 'preact/hooks';
 import type { AppConfig } from '@core/config';
 import {

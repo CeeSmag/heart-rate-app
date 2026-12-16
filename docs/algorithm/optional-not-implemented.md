@@ -1,6 +1,6 @@
 # Optional, Not Implemented
 
-> **Status:** ideas only. Nothing on this page is in the app. The techniques the app really uses are in the [README](../README.md#method).
+> **Status:** ideas only. Nothing on this page is in the app. The techniques the app really uses are in the [README](../../README.md#method).
 > **Book:** R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th edition, global edition (Pearson, 2018).
 
 Two more techniques from the textbook could answer the question "Is there a finger on the camera?". They were left out because the current check with fixed thresholds works well on the iPhone it was tested on. They would show more of the book, but probably not make the heart rate more accurate.

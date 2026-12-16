@@ -1,4 +1,4 @@
-// Application error model (T4.3, IMPLEMENTATION_PLAN.md §12).
+// Application error model (T4.3, implementation-plan.md §12).
 
 export abstract class AppError extends Error {
   abstract readonly code: string;

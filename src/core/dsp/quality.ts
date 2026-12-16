@@ -1,4 +1,4 @@
-// Signal Quality Index (SQI) computation (T3.11, IMPLEMENTATION_PLAN.md §5.2).
+// Signal Quality Index (SQI) computation (T3.11, implementation-plan.md §5.2).
 import { defaultConfig } from '../config';
 import type { QualityInput, QualityReport } from '../types';
 import { std } from '../imageProcessing/index';

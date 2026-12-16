@@ -1,4 +1,4 @@
-"""Agreement between the app and the reference device (T11.4, docs/validation-protocol.md).
+"""Agreement between the app and the reference device (T11.4, docs/study/validation-protocol.md).
 
 Reads the recordings of the development recorder in datasets/raw/. "App" is the heart rate that
 the person saw on the screen, not a later calculation.

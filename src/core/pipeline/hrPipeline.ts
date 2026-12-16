@@ -1,5 +1,5 @@
 // Streaming heart rate pipeline: FrameSamples in, live estimates and a final result out
-// (T5.1-T5.2, IMPLEMENTATION_PLAN.md §5.1). Create a new one for each measurement.
+// (T5.1-T5.2, implementation-plan.md §5.1). Create a new one for each measurement.
 import { ALGORITHM_VERSION, defaultConfig, type AppConfig } from '../config';
 import { interpolateLinearly, iqr, mean, median } from '../imageProcessing/index';
 import { measureTiming, RingBuffer } from '../dsp/index';

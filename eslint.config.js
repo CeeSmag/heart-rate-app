@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 
-// Layer rules from IMPLEMENTATION_PLAN.md section 3:
+// Layer rules from implementation-plan.md section 3:
 //   core     -> only core, no DOM / browser globals
 //   workers  -> only core
 //   services -> core, never ui or state

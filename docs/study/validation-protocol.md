@@ -76,7 +76,7 @@ A measurement without a result is recorded as well. It counts as "no result", so
 - Recordings stay in `datasets/raw/` on the development computer, which Git ignores. Reports with results per person stay there too (`datasets/raw/report/`), because the repository is public.
 - The list that connects names and person numbers exists only on the signed paper forms, kept apart from the computer.
 - **Deletion:** if a person asks for it, delete all `.csv` and `.json` files with their person number in `datasets/raw/`, and run `npm run validation` again.
-- `docs/validation-report.md` only contains results of groups, not of single people. Groups of fewer than 3 people are not shown separately, except the own recordings of stage A.
+- `docs/study/validation-report.md` only contains results of groups, not of single people. Groups of fewer than 3 people are not shown separately, except the own recordings of stage A.
 
 ## 9. Analysis, Fixed in Advance
 

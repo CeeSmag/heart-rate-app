@@ -1,6 +1,6 @@
 // Shared steps of the browser tests.
 import { test as base, expect, type Page } from '@playwright/test';
-import config from '../../../playwright.config';
+import config from '../../playwright.config';
 import { videoPath, type VideoName } from './videos';
 
 /** Chromium options for `test.use()` at the top of a file. Without a video: a test pattern. */

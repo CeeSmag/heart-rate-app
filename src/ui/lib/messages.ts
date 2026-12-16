@@ -1,4 +1,4 @@
-// What the app says in each situation (T7.10-T7.12, IMPLEMENTATION_PLAN.md §10.3).
+// What the app says in each situation (T7.10-T7.12, implementation-plan.md §10.3).
 import type { MeasurementResult, PipelineUpdate, SourceInfo } from '@core/types';
 import type { MeasurementState } from '@state/measurementMachine';
 import { t } from '@ui/i18n';

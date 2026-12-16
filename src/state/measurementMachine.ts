@@ -1,4 +1,4 @@
-// States of a measurement and the allowed moves between them (T6.1, IMPLEMENTATION_PLAN.md §8).
+// States of a measurement and the allowed moves between them (T6.1, implementation-plan.md §8).
 // Pure: the side effects live in measurementController.ts.
 import type { MeasurementOutcome, MeasurementResult } from '@core/types';
 import type { AppError } from '@services/errors';

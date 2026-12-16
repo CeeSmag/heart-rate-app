@@ -1,6 +1,6 @@
 // Thresholding: Gonzalez & Woods, section 10.3 "Thresholding", p. 743, on colour and evenness.
 // The book decides for each pixel. Here one decision is made for the whole picture: is there a
-// finger on the camera? (T4.2, IMPLEMENTATION_PLAN.md §5.1 step 2)
+// finger on the camera? (T4.2, implementation-plan.md §5.1 step 2)
 import { defaultConfig, type FingerConfig } from '../config';
 import type { FingerStatus } from '../types';
 import type { ChannelStatistics } from './channelStatistics';

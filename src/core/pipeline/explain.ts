@@ -1,4 +1,4 @@
-// How a result came about, step by step, for the advanced page (T7.15, IMPLEMENTATION_PLAN.md
+// How a result came about, step by step, for the advanced page (T7.15, implementation-plan.md
 // §10.6). Replays the samples through the real pipeline, so it cannot disagree with the result.
 import { defaultConfig, type AppConfig } from '../config';
 import { median } from '../imageProcessing/index';

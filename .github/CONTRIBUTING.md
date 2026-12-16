@@ -9,11 +9,11 @@ npm install
 npm run dev
 ```
 
-How to open the app on a phone is in the [README](./README.md#running-it).
+How to open the app on a phone is in the [README](../README.md#running-it).
 
 ## Rules
 
-- **Layers:** `src/core` has no browser APIs, and each layer may only import certain others. ESLint checks this, the rules are in [IMPLEMENTATION_PLAN.md §3](./IMPLEMENTATION_PLAN.md).
+- **Layers:** `src/core` has no browser APIs, and each layer may only import certain others. ESLint checks this, the rules are in [docs/project/implementation-plan.md §3](../docs/project/implementation-plan.md).
 - **Techniques from the book** go to `src/core/imageProcessing/`, one file each, named after the technique, with section and page at the top. Add them to `techniques.ts` and the README. Own methods go to `src/core/dsp/`.
 - **Changes to the calculation** need a new `ALGORITHM_VERSION`, the same change in `research/reference_dsp.py`, new golden files (`research/export_golden.py`) and an accuracy that is not worse (`npm run accuracy`).
 - **Texts** are in `src/ui/i18n/en.json` and `tr.json`, always both.

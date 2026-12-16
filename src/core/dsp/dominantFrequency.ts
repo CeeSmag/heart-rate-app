@@ -62,7 +62,7 @@ export function dominantFrequency(
 
   const hz = parabolicRefine(f, p, kMax);
 
-  // Guard against locking onto the 2nd harmonic (IMPLEMENTATION_PLAN.md §5.1 step 10)
+  // Guard against locking onto the 2nd harmonic (implementation-plan.md §5.1 step 10)
   const halfTarget = hz / 2;
   if (halfTarget >= minHz && len > 1) {
     const df = (f[1] ?? 0) - (f[0] ?? 0);
