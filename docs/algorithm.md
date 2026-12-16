@@ -67,8 +67,8 @@ Video Frame (320×240, ~30 fps)
   where $\text{lo}(i) = \max(0, i - h)$ and $\text{hi}(i) = \min(N - 1, i + h)$. Computed in $O(N)$ using prefix sums. Removes slow DC drift and respiratory baseline wander (~0.2–0.3 Hz).
 
 ### Step 8 — Frequency-Domain Butterworth Band-Pass Filter (`butterworthFilter.ts`, `padding.ts`, `frequencyDomainFilter.ts`)
-- **G&W reference:** Ch. 4 (DFT, zero-padding to eliminate circular convolution wraparound, Butterworth lowpass/highpass/bandpass transfer functions).
-- **Transfer functions** ($f_L = 0.5\text{ Hz} = 30\text{ BPM}$, $f_H = 3.5\text{ Hz} \approx 210\text{ BPM}$, order $n = 2$):
+- **G&W reference:** Ch. 4 (DFT, zero-padding to eliminate circular convolution wraparound, Butterworth lowpass and highpass transfer functions). Multiplying the two is our choice: the book builds a band-pass as 1 minus a band-reject filter (section 4.10).
+- **Transfer functions** ($f_L = 0.5\text{ Hz} = 30\text{ BPM}$, $f_H = 3.5\text{ Hz} = 210\text{ BPM}$, order $n = 2$):
   $$H_{\text{LP}}(f) = \frac{1}{1 + \left(|f| / f_H\right)^{2n}}, \qquad H_{\text{HP}}(f) = \begin{cases} 0 & f = 0 \\ \dfrac{1}{1 + \left(f_L / |f|\right)^{2n}} & f \neq 0 \end{cases}$$
   $$H_{\text{BP}}(f) = H_{\text{HP}}(f) \cdot H_{\text{LP}}(f)$$
 - **Application:**
@@ -78,7 +78,7 @@ Video Frame (320×240, ~30 fps)
 - **Properties:** Because $H_{\text{BP}}(f)$ is real and even, phase shift is **identically zero** across all frequencies. By the G&W convention, $H_{\text{LP}}(f_H) = H_{\text{HP}}(f_L) = 0.5$.
 
 ### Steps 9–10 — Power Spectrum, Parabolic Interpolation & Harmonic Check (`fastFourierTransform.ts`, `hannWindow.ts`, `powerSpectrum.ts`, `dominantFrequency.ts`)
-- **G&W reference:** Ch. 4 (FFT, power spectrum, spectral leakage windowing).
+- **G&W reference:** Ch. 4 (FFT, power spectrum, spectral leakage windowing). The parabolic interpolation and the harmonic check are our own methods.
 - Multiply the filtered 10 s window by a symmetric **Hann window**:
   $$w[i] = \frac{1}{2}\left(1 - \cos\left(\frac{2\pi i}{N - 1}\right)\right)$$
 - Zero-pad to `nfft = 2048` ($\Delta f = 30 / 2048 \approx 0.01465\text{ Hz} \approx 0.88\text{ BPM}$).
@@ -92,7 +92,7 @@ Video Frame (320×240, ~30 fps)
 - $\text{BPM}_{\text{FFT}} = 60 \cdot f_{\text{peak}}$.
 
 ### Step 11 — Time-Domain Peak Detection (`peaks.ts`)
-- **G&W reference:** Order-statistic median filtering (G&W Ch. 3/5) applied to inter-beat intervals.
+- **G&W reference:** only the median (Ch. 3/5), applied to inter-beat intervals. Finding the beats is our own method.
 - Detect local maxima with:
   - minimum topological prominence $\ge 0.3 \cdot \sigma(x_{\text{filt}})$,
   - minimum separation $\ge \text{round}(0.28 \cdot f_s) = 8$ samples ($\approx 214\text{ BPM}$ max).
@@ -102,7 +102,7 @@ Video Frame (320×240, ~30 fps)
   otherwise `null`.
 
 ### Steps 12–13 — Signal Quality Index & Estimate Fusion (`quality.ts`)
-- **G&W reference:** Ch. 5 (noise characterization & periodic signal separation).
+- **G&W reference:** none, this is our own method.
 - **SQI formula:**
   $$\text{SQI} = \text{clamp}_{[0,1]}\!\Big(0.5\,S_{\text{spec}} + 0.3\,S_{\text{agree}} + 0.2\,(1 - M_{\text{pen}}) - P_{\text{clip}}\Big)$$
   where:
@@ -136,9 +136,9 @@ Grid search in [`research/notebooks/02_tune.ipynb`](../research/notebooks/02_tun
 | Valid clean sessions | **18 / 18 (100%)** | **18 / 18 (100%)** | ≥ 85% |
 | Bad sessions rejected | **6 / 6 (100%)** | **6 / 6 (100%)** | Rejected or `low` |
 
-These results are for v1.1.0 and the 24 sessions of that time. Errors are computed on the final BPM, which is rounded to a whole number, against synthetic recordings with whole-number reference rates. The grid search itself was run on v1.0.0.
+These results are for the 24 sessions of that time. With v1.2.0 and the two slow sessions added since, the MAE is still 0.00 BPM, with 20 of 20 clean sessions valid and 6 of 6 bad ones rejected. Errors are computed on the final BPM, which is rounded to a whole number, against synthetic recordings with whole-number reference rates. The grid search itself was run on v1.0.0.
 
-For v1.1.0, keeping `windowSec = 10`, `bandpass = [0.7, 3.5] Hz`, `order = 2`, `detrendSec = 1.0`, and `sqi.accept = 0.5` balances spectral resolution (~0.1 Hz main-lobe width), physiological range (42–210 BPM), and responsiveness on a 20 s measurement. All parameters live in [`src/core/config.ts`](../src/core/config.ts) and will be re-evaluated on real participant data in Phase 11.
+For v1.1.0, keeping `windowSec = 10`, `bandpass = [0.7, 3.5] Hz`, `order = 2`, `detrendSec = 1.0`, and `sqi.accept = 0.5` balances spectral resolution (~0.1 Hz main-lobe width), physiological range (42–210 BPM), and responsiveness on a 20 s measurement. All parameters live in [`src/core/config.ts`](../src/core/config.ts). Checking them with recordings of people is part of the open study (T11.5).
 
 ## 4. Slow Heart Rates (v1.2.0)
 

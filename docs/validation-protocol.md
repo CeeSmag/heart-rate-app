@@ -72,7 +72,7 @@ A measurement without a result is recorded as well. It counts as "no result", so
 
 ## 8. Data
 
-- Saved per recording: brightness values (`t, r, g, b, rStd, clipRatio`), phone and browser, the result of the app, reference value, situation, person number and skin type. **Never** pictures, video, names, birth dates or the blood pressure.
+- Saved per recording: brightness values (`t, r, g, b, rStd, clipRatio`), date and time, phone and browser, the result of the app, reference value, situation, person number and skin type. **Never** pictures, video, names, birth dates or the blood pressure.
 - Recordings stay in `datasets/raw/` on the development computer, which Git ignores. Reports with results per person stay there too (`datasets/raw/report/`), because the repository is public.
 - The list that connects names and person numbers exists only on the signed paper forms, kept apart from the computer.
 - **Deletion:** if a person asks for it, delete all `.csv` and `.json` files with their person number in `datasets/raw/`, and run `npm run validation` again.
