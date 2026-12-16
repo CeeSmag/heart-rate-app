@@ -197,7 +197,7 @@ export function DebugPage() {
         </>
       )}
       <p>
-        <a href="/">Open the app</a> <a href="/spike/">Open the camera test</a>
+        <a href="/">Open the app</a>
       </p>
       <video ref={video} class="debug-preview" muted playsInline />
     </main>

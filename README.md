@@ -2,6 +2,24 @@
 
 An image processing project: a web app that measures heart rate using only the phone's rear camera and flashlight.
 
+**Try it on your phone: https://heart-rate-app-flax.vercel.app**
+
+<p>
+<img src="./docs/screenshots/home.webp" width="240" alt="Home screen with a round Measure button">
+<img src="./docs/screenshots/measuring.webp" width="240" alt="Measuring: 72 BPM over the camera picture, with the pulse wave below">
+<img src="./docs/screenshots/result.webp" width="240" alt="Result: 72 BPM with high confidence">
+</p>
+
+Every technique is explained in the app with your own measurement:
+
+<p>
+<img src="./docs/screenshots/steps-picture.webp" width="240" alt="Region of interest, marked on a camera picture">
+<img src="./docs/screenshots/steps-channels.webp" width="240" alt="The red, green and blue channels and the histogram">
+<img src="./docs/screenshots/steps-filter.webp" width="240" alt="Butterworth filter on the spectrum, and the filtered signal">
+</p>
+
+*The screenshots show a generated finger video, not a person.*
+
 You place a fingertip over the camera while the flash is on. With every heartbeat the amount of blood in the fingertip changes slightly, which changes how much light gets through it. This shows up as a small periodic change in the brightness of the red channel of the video frames. The app processes each frame, turns these changes into a signal and estimates the heart rate in beats per minute (BPM). This technique is called contact photoplethysmography (PPG).
 
 Everything runs in the browser on the phone. No video or data is uploaded anywhere.
@@ -49,34 +67,32 @@ All the parameters (thresholds, cut-off frequencies, window lengths) are in one 
 
 ## Project status
 
-| Phase | Description | Status |
-| --- | --- | --- |
-| P0 | Repo, tooling, CI | 🟨 Repo ready (Vercel project link left) |
-| P1 | Camera + flash test on real phones | 🟨 Spike & ADRs done (physical phone tests left) |
-| P2 | Record data, Python reference version | 🟨 Python DSP, notebooks & synthetic pilot done (real recordings left) |
-| P3 | Signal processing library (TypeScript) | ✅ Done (99% DSP coverage, golden & property tests passing) |
-| P4 | Frame processing, finger detection | 🟨 Done on iPhone (two more phones left) |
-| P5 | Full pipeline in a Web Worker | 🟨 Code done (phone performance check left) |
-| P6 | Measurement state machine | ✅ Done |
-| P7 | User interface | 🟨 Built (phone check left) |
-| P8 | Saved results, history, export | ✅ Done |
-| P9 | Offline use, security, languages, accessibility | 🟨 Built (phone checks left) |
-| P10 | Test automation | ✅ Done |
-| P11 | Accuracy validation | 🟨 Started (tested on public recordings, own recordings left) |
-| P12 | Release v1.0 | ⬜ |
+Version 1.0.0, see the [changelog](./CHANGELOG.md). What is left:
+
+| Left | Why |
+| --- | --- |
+| Accuracy study with several people | Needs participants, and an approval if it is done for a course |
+| Check on Android phones | Used on one real phone so far, an iPhone |
+| Screen reader and axe check | Contrast, names, headings and Lighthouse (100) are checked |
 
 Detailed tasks are in [TASKS.md](./TASKS.md).
 
 ## Results
 
-**The app itself has not been validated yet.** Its calculation was tested on public phone camera recordings: in whole measurements of 19 people it was off by 1.2 to 1.3 BPM on average, see [docs/public-data-results.md](./docs/public-data-results.md).
+**The app has not been validated in a study of its own.** What is known so far:
 
-Next, the app will be compared against a fingertip pulse oximeter, measured at the same time. Planned metrics:
+| Test | Average error | Meaning |
+| --- | --- | --- |
+| Its calculation on public phone camera recordings, whole measurements of 19 people | 1.2 to 1.3 BPM | Good sign for the calculation, not a test of the app itself. [Details](./docs/public-data-results.md) |
+| The app against an upper arm blood pressure monitor, 3 measurements of 1 person at rest | 1.3 BPM | Works in principle, far too few for a conclusion |
 
-- Mean absolute error (MAE), target ≤ 5 BPM at rest
-- RMSE and correlation with the reference
-- Bland–Altman plot (agreement between the two methods)
-- Failure rate (how often no valid result is produced)
+The goal is an average error of 5 BPM or less at rest. How it would be tested properly is in the [validation protocol](./docs/validation-protocol.md).
+
+**Known limits:**
+
+- Parts of 10 seconds with a bad signal are not always rejected.
+- Heart rates of 30 BPM and less are shown doubled.
+- Hardly tested with dark skin, and not tested after exercise.
 
 ## Running it
 
@@ -89,7 +105,7 @@ npm run dev
 
 The dev server runs on `https://localhost:5173` with a self-signed certificate.
 
-**Testing on a phone:** connect the phone to the same Wi-Fi and open `https://<your-pc-ip>:5173` (find the IP with `ipconfig`). Accept the certificate warning. If it doesn't load, allow Node.js through the Windows firewall. HTTPS is required because browsers only allow camera access over a secure connection.
+**Testing on a phone:** connect the phone to the same Wi-Fi and open `https://<your-pc-ip>:5173` (`npm run dev` prints the address next to *Network*). Accept the certificate warning. If it doesn't load, allow port 5173 in the firewall of the computer. Measurements made this way are saved on the computer, see [PRIVACY.md](./PRIVACY.md#development). HTTPS is required because browsers only allow camera access over a secure connection.
 
 ## Scripts
 
@@ -116,13 +132,14 @@ src/services   camera, flash, storage
 src/workers    web worker that runs the signal processing
 src/state      measurement state machine
 src/ui         pages and components (Preact)
-tests/         unit, integration, e2e, fixtures, accuracy
+tests/         unit, e2e, fixtures, accuracy
 docs/adr       architecture decision records
 research/      Python reference implementation + notebooks
 ```
 
 ## Documents
 
+- [CHANGELOG.md](./CHANGELOG.md) & [CONTRIBUTING.md](./CONTRIBUTING.md)
 - [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md): requirements, architecture, testing and validation plan
 - [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md): technical decisions and the algorithm specification
 - [TASKS.md](./TASKS.md): task breakdown and progress

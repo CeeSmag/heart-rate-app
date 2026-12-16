@@ -34,7 +34,6 @@
   },
   "include": [
     "src",
-    "spike",
     "tests",
     "tools",
     "vite.config.ts",

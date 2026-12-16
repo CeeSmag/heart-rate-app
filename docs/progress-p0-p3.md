@@ -3,6 +3,8 @@
 **Date:** 2026-12-03
 **Scope:** Completed all implementable software, research, testing, and documentation tasks in `TASKS.md` from **Phase 0 (P0)** through **Phase 3 (P3)** inclusive.
 
+> **History:** this page shows the state of 2026-12-03 and is not kept up to date, except for links to files that moved. The test page `/spike` was removed for version 1.0.0. What is left today is in [TASKS.md](../TASKS.md).
+
 ---
 
 ## Summary by Phase
@@ -18,7 +20,7 @@
 
 ### Phase 1 — Technical Spike (Go / No-Go)
 - **T1.1–T1.6 (Camera + Torch + PPG Spike):**
-  - Built [`spike/index.html`](../spike/index.html) and [`spike/main.ts`](../spike/main.ts), wired into [`vite.config.ts`](../vite.config.ts) (multi-page build producing `dist/spike/index.html`) and [`tsconfig.json`](../tsconfig.json), and linked from [`src/ui/App.tsx`](../src/ui/App.tsx).
+  - Built `spike/index.html` and `spike/main.ts`, wired into [`vite.config.ts`](../vite.config.ts) (multi-page build producing `dist/spike/index.html`) and [`tsconfig.json`](../tsconfig.json), and linked from [`src/ui/App.tsx`](../src/ui/App.tsx).
   - Features implemented:
     - Rear camera capture via `getUserMedia` (`facingMode: 'environment'`, 320×240, 30 fps) with live `<video>` preview (**T1.1**).
     - Torch toggle via `applyConstraints({ advanced: [{ torch }] })` and live JSON dump of `getCapabilities()` + `getSettings()` (**T1.2**).

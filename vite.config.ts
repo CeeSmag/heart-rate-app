@@ -37,8 +37,6 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg}', 'apple-touch-icon.png'],
-        globIgnores: ['spike/**', 'assets/spike-*'],
-        navigateFallbackDenylist: [/^\/spike/],
       },
     }),
     ...(mode === 'development' ? [basicSsl(), devRecorder(r('./datasets/raw'))] : []),
@@ -57,14 +55,6 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: true,
     port: 5173,
-  },
-  build: {
-    rollupOptions: {
-      input: {
-        main: r('./index.html'),
-        spike: r('./spike/index.html'),
-      },
-    },
   },
   test: {
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],

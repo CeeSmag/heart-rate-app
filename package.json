@@ -1,7 +1,7 @@
 {
   "name": "heart-rate-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Measure heart rate in the browser with the phone camera and flashlight (classical PPG, no ML).",
   "license": "MIT",

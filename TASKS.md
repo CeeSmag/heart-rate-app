@@ -11,20 +11,20 @@
 
 | Phase | Name | Tasks | Est. (h) | Status |
 |---|---|---|---|---|
-| P0 | Repo & Tooling | 10 | 9 | 🟨 Repo ready (T0.10 Vercel project link left) |
-| P1 | Technical Spike | 8 | 11 | 🟨 Code & ADRs done (T1.7 physical phone test left) |
+| P0 | Repo & Tooling | 10 | 9 | ✅ Done |
+| P1 | Technical Spike | 8 | 11 | 🟨 Done on one iPhone (T1.7: two Android phones left) |
 | P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings moved to P11) |
 | P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
 | P4 | Vision & Frame Sources | 14 | 25 | 🟨 Done on one iPhone (left: T4.10 on two more phones, optional T4.11–T4.12) |
 | P5 | Pipeline & Worker | 8 | 17 | 🟨 Code done (T5.8 performance check on a phone left) |
 | P6 | State Machine & Controller | 7 | 13 | ✅ Done |
-| P7 | User Interface | 17 | 32.5 | 🟨 Built (left: the milestone check on a real phone) |
+| P7 | User Interface | 19 | 38.5 | ✅ Done |
 | P8 | Storage, History, Export | 6 | 9 | ✅ Done |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe run of T9.7, screen reader check T9.8) |
 | P10 | Test Automation & Perf | 8 | 16 | ✅ Done |
 | P11 | Validation & Tuning | 9 | 25 | 🟨 Started (study prepared, calculation tested on public recordings, own recordings left) |
-| P12 | Release | 7 | 7 | ⬜ Not started |
-| | **Total** | **127** | **≈ 227** | |
+| P12 | Release | 7 | 7 | 🟨 1.0.0 prepared (left: T12.5 to T12.7) |
+| | **Total** | **129** | **≈ 233** | |
 
 > **Textbook basis:** the processing methods follow Gonzalez & Woods, *Digital Image Processing*, 4th ed. (G&W). See Implementation Plan §5.1 for the chapter of each step.
 
@@ -45,15 +45,15 @@
 - [x] **T0.8** Add local HTTPS for phone testing (`@vitejs/plugin-basic-ssl`, `vite --host`) · P:M · Est:0.5 · Deps:T0.2
   - *Done when:* the dev server opens on a phone on the same Wi-Fi via `https://<lan-ip>:5173`.
 - [x] **T0.9** Add a GitHub Actions `ci.yml` (install → lint → typecheck → test → build) · P:M · Est:1.5 · Deps:T0.4, T0.6
-- [ ] **T0.10** Connect Vercel: preview deploy per PR, production deploy from `main` · P:M · Est:2 · Deps:T0.9
+- [x] **T0.10** Connect Vercel: preview deploy per PR, production deploy from `main` · P:M · Est:2 · Deps:T0.9
   - *Done when:* a PR comment shows a preview URL that works on a phone.
-  - *Progress:* Repo-side `vercel.json` (Vite build + `/spike` and SPA rewrites) and `docs/deployment.md` are ready; only linking `CeeSmag/heart-rate-app` to a Vercel project remains.
+  - *Done:* live at https://heart-rate-app-flax.vercel.app, pull requests get a preview.
 
 ---
 
 ## P1: Technical Spike (Go / No-Go)
 
-> Throw-away code under `/spike` (it is deleted or archived after P1). Speed matters more than code quality here.
+> Throw-away code under `/spike` (deleted for version 1.0.0, T12.1). Speed matters more than code quality here.
 
 - [x] **T1.1** Spike page: open the rear camera with `getUserMedia` and show the video · P:M · Est:1 · Deps:T0.8
 - [x] **T1.2** Torch toggle via `applyConstraints({advanced:[{torch}]})`; show `getCapabilities()` JSON on screen · P:M · Est:1.5 · Deps:T1.1
@@ -62,9 +62,9 @@
 - [x] **T1.5** Live mean-R line plot (simple canvas) · P:M · Est:1 · Deps:T1.4
 - [x] **T1.6** "Record 30 s" button that downloads a CSV (`t,r,g,b,rStd,clipRatio`) · P:M · Est:1 · Deps:T1.4
 - [ ] **T1.7** Test on at least 3 phones (≥ 2 Android, 1 iPhone if available); fill in `docs/device-matrix.md` (torch, FPS, signal visible?) · P:M · Est:2 · Deps:T1.2–T1.6
-  - *Progress:* `docs/device-matrix.md` template and test checklist created; awaiting physical phone runs.
+  - *Progress:* one iPhone works. Two Android phones are left, the checklist is in `docs/device-matrix.md`.
 - [x] **T1.8** Write **ADR-005: Go/No-Go & supported platforms** (and ADR-001…004 and ADR-006 "Textbook basis & frequency-domain filtering" from the engineering plan) · P:M · Est:1 · Deps:T1.7
-  - *Done when:* the decision is recorded, and the iOS strategy is decided (fallback or native wrapper later). *(ADR-005 recorded as Provisional until T1.7 phone runs confirm.)*
+  - *Done when:* the decision is recorded, and the iOS strategy is decided (fallback or native wrapper later). *(ADR-005 accepted for 1.0.0 with one iPhone tested.)*
 
 ---
 
@@ -188,7 +188,7 @@
   - *When:* T7.15 to T7.17 were added after P9 and are done before P10, so that the browser tests cover the page.
 - [x] **T7.18** Show every technique from the textbook on the step-by-step page, with section and page: region of interest, shrinking, RGB channels, histogram and thresholding on a camera picture, then box filter, padding and Hann window on the signal · P:M · Est:4 · Deps:T7.16
 - [x] **T7.19** Name the code after the techniques: `core/imageProcessing/` has one file per technique of the book, `core/dsp/` only our own methods. The old file names in P3 and P4 are from before this · P:M · Est:2 · Deps:T7.18
-- [ ] **T7.x Milestone:** a **full measurement works on a real phone without dev tools** (internal demo) ✅
+- [x] **T7.x Milestone:** a **full measurement works on a real phone without dev tools** (internal demo) ✅
 
 ---
 
@@ -257,10 +257,12 @@
 
 ## P12: Release v1.0.0
 
-- [ ] **T12.1** Delete or archive the `/spike` code; remove dead code and TODOs · P:M · Est:0.5 · Deps:P11
-- [ ] **T12.2** Final docs pass: README (demo link, screenshots, how to run), CONTRIBUTING, architecture, algorithm, ADRs · P:M · Est:2 · Deps:P11
-- [ ] **T12.3** `CHANGELOG.md` for 1.0.0 (Keep a Changelog format) · P:M · Est:0.5 · Deps:T12.2
+- [x] **T12.1** Delete or archive the `/spike` code; remove dead code and TODOs · P:M · Est:0.5 · Deps:P11
+  - *Note:* the release does not wait for the rest of P11 (decided on 2026-12-16). Its limits are in the README and the changelog.
+- [x] **T12.2** Final docs pass: README (demo link, screenshots, how to run), CONTRIBUTING, architecture, algorithm, ADRs · P:M · Est:2 · Deps:P11
+- [x] **T12.3** `CHANGELOG.md` for 1.0.0 (Keep a Changelog format) · P:M · Est:0.5 · Deps:T12.2
 - [ ] **T12.4** Release checklist: DoD for all Must tasks, CI green, Lighthouse ≥ 90, device matrix updated, disclaimer visible, no development recorder code in the production build · P:M · Est:1 · Deps:T12.1–T12.3
+  - *Progress:* checked on 2026-12-16: all tests pass, Lighthouse 100 in performance, accessibility, best practices and SEO, disclaimer on the home and result screens, no recorder code in the build. Left: the GitHub checks of the release commit. Two Android phones stay open (T1.7), named as a limit of the release.
 - [ ] **T12.5** Tag `v1.0.0` and deploy to production · P:M · Est:0.5 · Deps:T12.4
 - [ ] **T12.6** Smoke test production on 2+ real phones · P:M · Est:1 · Deps:T12.5
 - [ ] **T12.7** Retrospective and v1.1 backlog (HRV, respiratory rate, iOS native wrapper, …) · P:S · Est:1.5 · Deps:T12.6

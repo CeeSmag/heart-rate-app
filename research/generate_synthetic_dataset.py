@@ -5,7 +5,7 @@ Produces realistic contact-PPG CSV recordings (`t,r,g,b,rStd,clipRatio`) spannin
   - Post-exercise sessions (105–158 BPM)
   - Deliberately bad sessions (heavy motion artefacts, severe clipping/saturation, low FPS)
 
-Real human recordings captured with `/spike/` + a fingertip pulse oximeter should be placed in
+Real human recordings captured with the development recorder (`npm run dev`) + a fingertip pulse oximeter should be placed in
 `datasets/raw/` and indexed with `source=real` in `datasets/index.csv` once hardware testing is
 performed.
 """
