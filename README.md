@@ -122,7 +122,7 @@ The dev server runs on `https://localhost:5173` with a self-signed certificate.
 | `npm run size` | download size of the last build, limit 200 kB |
 | `npm run lighthouse` | Lighthouse scores of the last build, limit 90 |
 | `npm run validation` | accuracy report of the recordings in `datasets/raw/`, needs the Python packages of `research/requirements.txt` in `research/.venv` |
-| `npm run ci` | everything the `quality` job of CI runs. CI also runs `test:e2e` and `lighthouse` |
+| `npm run ci` | the checks of the `quality` job on GitHub, except `npm audit`. GitHub also runs `test:e2e` and `lighthouse` |
 
 ## Folder layout
 
@@ -140,20 +140,21 @@ research/      Python reference implementation + notebooks
 ## Documents
 
 - [CHANGELOG.md](./CHANGELOG.md) & [CONTRIBUTING.md](./CONTRIBUTING.md)
-- [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md): requirements, architecture, testing and validation plan
+- [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md): requirements and their status, architecture, testing, risks
 - [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md): technical decisions and the algorithm specification
 - [TASKS.md](./TASKS.md): task breakdown and progress
-- [docs/progress-p0-p3.md](./docs/progress-p0-p3.md): detailed record of Phase 0–3 work, verification results, and remaining manual/hardware steps
 - [docs/algorithm.md](./docs/algorithm.md): DSP formulas, parameters, and Gonzalez & Woods references
 - [docs/optional-not-implemented.md](./docs/optional-not-implemented.md): techniques from the book that were left out (Otsu's method, HSI color model)
-- [docs/validation-protocol.md](./docs/validation-protocol.md) & [docs/device-matrix.md](./docs/device-matrix.md): pilot data collection & device testing
+- [docs/public-data-results.md](./docs/public-data-results.md): accuracy on public recordings
+- [docs/validation-protocol.md](./docs/validation-protocol.md), [docs/consent-form.md](./docs/consent-form.md) & [docs/device-matrix.md](./docs/device-matrix.md): how to test the app with people and on phones
+- [datasets/README.md](./datasets/README.md): the recordings and their format
 - [docs/deployment.md](./docs/deployment.md) & `docs/adr/001–006`: Vercel deployment guide & Architecture Decision Records
 
 ## References
 
 1. R. C. Gonzalez and R. E. Woods, *Digital Image Processing*, 4th ed. Pearson, 2018. (main reference for the project)
 2. J. Allen, "Photoplethysmography and its application in clinical physiological measurement," *Physiological Measurement*, vol. 28, no. 3, 2007.
-3. C. G. Scully et al., "Physiological parameter monitoring from optical recordings with a mobile phone," *IEEE Trans. Biomedical Engineering*, vol. 59, no. 1, 2012.
+3. C. G. Scully et al., "Physiological parameter monitoring from optical recordings with a mobile phone," *IEEE Trans. Biomedical Engineering*, vol. 59, no. 2, 2012.
 
 ## Privacy
 

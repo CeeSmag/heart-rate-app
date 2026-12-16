@@ -1,9 +1,25 @@
 # Heart Rate Web App: Task Breakdown
 
 > **Companion documents:** [SOFTWARE_ENGINEERING_PLAN.md](./SOFTWARE_ENGINEERING_PLAN.md) · [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)
-> **How to use:** Tick boxes as you go. Each task has an **ID**, an **estimate** (hours), its **dependencies**, and a **Done when** criterion. Copy tasks into GitHub Issues/Projects if you like (one issue per task; use the phase as a label).
+> **How to read:** each task has an **ID**, an **estimate** (hours), its **dependencies**, and often a **Done when** criterion. Comments in the code refer to these IDs.
+> **Done tasks are kept as they were planned.** Some files got other names later, see T7.19 and [Implementation Plan §4 and §10.2](./IMPLEMENTATION_PLAN.md).
 
 **Legend:** `P` = priority (**M**ust / **S**hould / **C**ould) · `Est` = hours · `Deps` = must be finished first
+
+---
+
+## What Is Left
+
+| Task | Needs |
+|---|---|
+| T1.7, T4.10, T12.6 Check on Android phones | Two Android phones |
+| T5.8 Performance on a mid-range phone | A mid-range phone |
+| T9.7 axe check, T9.8 screen reader | axe DevTools, a phone with TalkBack |
+| T11.2 Approval | Only if this is for a course |
+| T2.3, T11.3 to T11.7 Study, tuning, report | Participants and the approval |
+| T11.8 Usability test | 5 first-time users |
+| T12.7 Retrospective and plan for 1.1 | – |
+| T4.11, T4.12 HSI and Otsu | Optional, left out on purpose |
 
 ---
 
@@ -11,7 +27,7 @@
 
 | Phase | Name | Tasks | Est. (h) | Status |
 |---|---|---|---|---|
-| P0 | Repo & Tooling | 10 | 9 | ✅ Done |
+| P0 | Repo & Tooling | 10 | 8.5 | ✅ Done |
 | P1 | Technical Spike | 8 | 11 | 🟨 Done on one iPhone (T1.7: two Android phones left) |
 | P2 | Data & Python Reference | 9 | 18 | 🟨 Ref DSP, notebooks & synthetic pilot done (T2.3 real recordings moved to P11) |
 | P3 | Core DSP (TypeScript) | 14 | 29 | ✅ Complete (99% DSP coverage, golden & property tests green) |
@@ -22,9 +38,9 @@
 | P8 | Storage, History, Export | 6 | 9 | ✅ Done |
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe run of T9.7, screen reader check T9.8) |
 | P10 | Test Automation & Perf | 8 | 16 | ✅ Done |
-| P11 | Validation & Tuning | 9 | 25 | 🟨 Started (study prepared, calculation tested on public recordings, own recordings left) |
+| P11 | Validation & Tuning | 9 | 25 | 🟨 Started (study prepared, calculation tested on public recordings, study left) |
 | P12 | Release | 7 | 7 | 🟨 1.0.0 released (left: T12.6 on real phones, T12.7) |
-| | **Total** | **129** | **≈ 233** | |
+| | **Total** | **129** | **232** | |
 
 > **Textbook basis:** the processing methods follow Gonzalez & Woods, *Digital Image Processing*, 4th ed. (G&W). See Implementation Plan §5.1 for the chapter of each step.
 
@@ -75,7 +91,7 @@
 - [ ] **T2.3** Record ≥ 20 full measurements with the development recorder (T4.14) while logging reference HR (pulse oximeter) at the same time; store them as `datasets/raw/*.csv` plus `datasets/raw/index.csv` (file, ref_bpm, device, condition, skin_tone) · P:M · Est:4 · Deps:T2.1, T4.14
   - *When:* together with P11, before T11.5. The recordings are used to improve the algorithm once the app is complete. T6.7 saves every measurement until then.
   - *Include:* rest and post-exercise; at least 2 devices; deliberately bad sessions (motion, pressure) labelled as such.
-  - *Progress:* 24 deterministic synthetic pilot sessions (`datasets/synthetic/*.csv`, 18 clean + 6 bad) and `datasets/index.csv` generated via `research/generate_synthetic_dataset.py` so P2 notebooks & golden tests run end-to-end; real human + pulse oximeter recordings in `datasets/raw/` remain to be collected on physical hardware.
+  - *Progress:* 3 recordings of the developer with a blood pressure monitor. Until there are more, 26 generated ones (`datasets/synthetic/`) and public ones (T11.9) are used.
 - [x] **T2.4** `notebooks/01_explore.ipynb`: plot raw signals, FPS jitter and spectra; note any artefacts · P:M · Est:2 · Deps:T2.3
 - [x] **T2.5** `reference_dsp.py`: resample → normalise → detrend → frequency-domain Butterworth (NumPy FFT → H(f) → IFFT, G&W Ch. 4) → FFT + peaks → SQI → final BPM (spec in Implementation Plan §5) · P:M · Est:4 · Deps:T2.2
 - [x] **T2.6** `notebooks/02_tune.ipynb`: grid search over window length, band edges, detrend window and SQI threshold; report MAE · P:M · Est:3 · Deps:T2.4, T2.5
@@ -117,6 +133,7 @@
   - *Done when:* a truth-table test covers red / dark / normal scene / saturated / non-uniform.
 - [x] **T4.3** `services/errors.ts`: `AppError` hierarchy and `mapMediaError()` (Implementation Plan §12) · P:M · Est:1 · Deps:T3.1
 - [x] **T4.4** `services/camera.service.ts`: secure-context check, `getUserMedia`, torch-capable back-camera selection, optional exposure/WB lock, idempotent `stop()` · P:M · Est:3 · Deps:T1.8, T4.3
+  - *Note:* the lock is only used on the debug page, not in normal measurements.
 - [x] **T4.5** `services/torch.service.ts`: `setTorch(track, on)` returns `'on'|'off'|'unsupported'|'failed'` · P:M · Est:1 · Deps:T4.4
 - [x] **T4.6** `services/frameSource/CameraFrameSource.ts`: `requestVideoFrameCallback` loop with rAF fallback, 64×64 canvas (`willReadFrequently`), duplicate-frame skipping · P:M · Est:3 · Deps:T4.1, T4.4, T4.5
 - [x] **T4.7** `services/frameSource/RecordedFrameSource.ts`: CSV replay (real-time or fast mode) · P:M · Est:2 · Deps:T3.1
@@ -241,9 +258,9 @@
 - [x] **T11.1** Finalise `docs/validation-protocol.md`: participants (≥ 20, Fitzpatrick I–VI), conditions, consent form, data handling · P:M · Est:2 · Deps:T2.1
   - *Note:* with `docs/consent-form.md` in English and Turkish, still to be checked by the teacher or ethics board (T11.2). Own recordings of the developer may start before that.
 - [ ] **T11.2** Get ethics approval if this is an academic project · P:M · Est:2 · Deps:T11.1
-- [ ] **T11.3** Run the study: 3 × 30 s per participant per condition, recording app and reference values (app in debug mode, saving raw CSV) · P:M · Est:8 · Deps:T11.2, P9
+- [ ] **T11.3** Run the study: 3 × 30 s per participant per condition, recording app and reference values (app from `npm run dev`, which saves every measurement) · P:M · Est:8 · Deps:T11.2, P9
 - [ ] **T11.4** `notebooks/03_bland_altman.ipynb`: MAE, RMSE, MAPE, Pearson r, Bland–Altman plot, failure rate, breakdown per device and skin tone · P:M · Est:3 · Deps:T11.3
-  - *Progress:* ready and tested on simulated recordings, run it with `npm run validation`. Left: the real recordings.
+  - *Progress:* ready, run it with `npm run validation`. Used with the 3 recordings of the developer. Left: the study.
 - [ ] **T11.5** Tune parameters on a **training split** and evaluate on a held-out **test split** (to avoid overfitting) · P:M · Est:3 · Deps:T11.4
 - [ ] **T11.6** Update `config.ts`, bump `ALGORITHM_VERSION`, refresh the golden fixtures and regression baseline · P:M · Est:1.5 · Deps:T11.5
   - *Progress:* done for v1.2.0 (slow heart rates). To be repeated if T11.5 changes more.

@@ -15,7 +15,7 @@
 
 **Are there risks?** The flash is bright and can feel warm. The cuff presses on your arm for a short time. Tell us beforehand if you must not have your blood pressure taken on an arm, if you have a heart rhythm problem or a pacemaker, or if you should not exercise. Then we leave out that part or the whole recording.
 
-**What is saved?** The brightness of your fingertip over time, your pulse, the phone model, your skin type (you may leave this out) and a number instead of your name. No pictures, no video and no blood pressure. Your name is only on this paper, which is kept apart from the recordings.
+**What is saved?** The brightness of your fingertip over time, your pulse, what the app showed, the situation (for example at rest), the date and time, the phone and browser, your skin type (you may leave this out) and a number instead of your name. No pictures, no video and no blood pressure. Your name is only on this paper, which is kept apart from the recordings.
 
 **What is it used for?** To measure and improve the accuracy of the app. The recordings stay on one computer and are not published. Only results of groups are published.
 
@@ -44,7 +44,7 @@ Name: ______________________________  Signature: ______________________________
 
 **Riskleri var mı?** Flaş parlaktır ve sıcak gelebilir. Tansiyon aletinin manşonu kolunuzu kısa süre sıkar. Bir kolunuzdan tansiyon ölçülmemesi gerekiyorsa, kalp ritim bozukluğunuz veya kalp piliniz varsa ya da egzersiz yapmamanız gerekiyorsa bunu önceden söyleyin. O zaman bu bölümü veya kaydın tamamını yapmayız.
 
-**Neler kaydedilir?** Parmak ucunuzun zaman içindeki parlaklığı, nabzınız, telefon modeli, cilt tipiniz (bunu vermek zorunda değilsiniz) ve adınız yerine bir numara. Fotoğraf, video ve tansiyon değeri kaydedilmez. Adınız yalnızca bu kâğıttadır ve kayıtlardan ayrı saklanır.
+**Neler kaydedilir?** Parmak ucunuzun zaman içindeki parlaklığı, nabzınız, uygulamanın gösterdiği sonuç, durum (örneğin dinlenme), tarih ve saat, telefon ve tarayıcı bilgisi, cilt tipiniz (bunu vermek zorunda değilsiniz) ve adınız yerine bir numara. Fotoğraf, video ve tansiyon değeri kaydedilmez. Adınız yalnızca bu kâğıttadır ve kayıtlardan ayrı saklanır.
 
 **Ne için kullanılır?** Uygulamanın doğruluğunu ölçmek ve geliştirmek için. Kayıtlar tek bir bilgisayarda kalır ve yayımlanmaz. Yalnızca gruplara ait sonuçlar yayımlanır.
 
