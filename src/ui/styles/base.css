@@ -154,6 +154,7 @@ button:disabled {
   position: relative;
   flex: none;
   display: grid;
+  grid-template: 100% / 100%; /* or an upright camera picture would stretch it */
   width: var(--disc);
   height: var(--disc);
   margin: var(--space-1) auto;
