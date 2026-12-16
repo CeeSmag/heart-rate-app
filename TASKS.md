@@ -125,8 +125,10 @@
 - [ ] **T4.10** Manual check on 3 phones: the debug page shows live samples and the finger status flips correctly · P:M · Est:3 · Deps:T4.6
   - *How:* open `/?debug=1` on the phone, tap **Start camera**, then cover and uncover the lens.
   - *Progress:* on an iPhone the camera and torch work. Only the first frame was read, because WebKit leaves `mediaTime` at 0 for camera streams; fixed and confirmed on the phone. Two more phones are left.
-- [ ] **T4.11** *(optional)* HSI finger detection: convert the ROI mean colour to HSI and threshold hue/saturation/intensity (G&W Ch. 6); compare with the R/G rule on the dataset · P:C · Est:1.5 · Deps:T4.2, T2.3
-- [ ] **T4.12** *(optional)* Otsu threshold on the ROI red-channel histogram as a finger-coverage measure (G&W Ch. 10); compare with the fixed `minRed` rule · P:C · Est:1.5 · Deps:T4.1, T2.3
+- [ ] **T4.11** *(optional, not implemented)* HSI finger detection: convert the ROI mean colour to HSI and threshold hue/saturation/intensity (G&W Ch. 6); compare with the R/G rule on the dataset · P:C · Est:1.5 · Deps:T4.2, T2.3
+  - *Not implemented:* left out on purpose, see [docs/optional-not-implemented.md](./docs/optional-not-implemented.md).
+- [ ] **T4.12** *(optional, not implemented)* Otsu threshold on the ROI red-channel histogram as a finger-coverage measure (G&W Ch. 10); compare with the fixed `minRed` rule · P:C · Est:1.5 · Deps:T4.1, T2.3
+  - *Not implemented:* left out on purpose, see [docs/optional-not-implemented.md](./docs/optional-not-implemented.md).
 - [x] **T4.13** Development recorder, server side: a Vite plugin that runs only with `npm run dev` and saves each recording sent by a phone on the same Wi-Fi to `datasets/raw/` (signal CSV + metadata) (Implementation Plan §9.1) · P:M · Est:2 · Deps:T4.7
   - *Done when:* invalid or oversized requests are rejected, and the production build contains no recorder code.
 - [x] **T4.14** Development recorder, phone side: the debug page saves **every** camera session of 10 s or more by itself when it stops, then offers optional fields for the oximeter reading and the condition · P:M · Est:2 · Deps:T4.10, T4.13

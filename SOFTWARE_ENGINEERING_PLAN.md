@@ -265,7 +265,7 @@ flowchart TD
 | 1 | Acquisition | `requestVideoFrameCallback` and `metadata.mediaTime` | Resolution (low is fine, e.g. 320×240) |
 | 2 | ROI | Central square, downscaled to e.g. 64×64 | ROI size |
 | 3 | Feature | Mean of the **red** channel (the strongest PPG signal under white flash through tissue); also track G/B and % of clipped pixels | Channel choice |
-| 4 | Finger detection | Colour thresholding rules: `meanR > T1`, `meanR / meanG > T2`, low spatial std-dev (G&W Ch. 6, Ch. 10). Optional: HSI colour model, Otsu threshold | T1, T2 thresholds |
+| 4 | Finger detection | Colour thresholding rules: `meanR > T1`, `meanR / meanG > T2`, low spatial std-dev (G&W Ch. 6, Ch. 10). Optional, not implemented: HSI colour model, Otsu threshold | T1, T2 thresholds |
 | 5 | Resampling | Linear or cubic interpolation onto a uniform time grid (G&W Ch. 2) | Target Fs (e.g. 30 Hz) |
 | 6 | Detrending | Moving-average (box filter) subtraction (G&W Ch. 3), or the smoothness-priors method | Window length |
 | 7 | Band-pass | Butterworth filter in the **frequency domain**: FFT → multiply by H(f) → inverse FFT, with zero-padding (G&W Ch. 4). Zero phase by construction | 0.5–3.5 Hz, order n |

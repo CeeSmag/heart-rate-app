@@ -297,9 +297,9 @@ Clamp the result to [0, 1].
 
 Below 50 BPM the SQI is halved, and with that rejected, unless \(S_{spec}\) is at least 0.75. Noise and breathing look like a slow pulse.
 
-### 5.3 Optional Variants from the Textbook (Could)
+### 5.3 Optional Variants from the Textbook (Could, Not Implemented)
 
-These are extra experiments that apply more course material. They are compared against the default rules in step 2 on the recorded dataset; they are only adopted if they are at least as accurate.
+These extra experiments would apply more course material. **They are not implemented**, see [docs/optional-not-implemented.md](./docs/optional-not-implemented.md). If they are built, they are compared against the default rules in step 2 and only adopted if they are at least as accurate.
 
 | Variant | Description | G&W reference |
 |---|---|---|

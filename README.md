@@ -128,6 +128,7 @@ research/      Python reference implementation + notebooks
 - [TASKS.md](./TASKS.md): task breakdown and progress
 - [docs/progress-p0-p3.md](./docs/progress-p0-p3.md): detailed record of Phase 0–3 work, verification results, and remaining manual/hardware steps
 - [docs/algorithm.md](./docs/algorithm.md): DSP formulas, parameters, and Gonzalez & Woods references
+- [docs/optional-not-implemented.md](./docs/optional-not-implemented.md): techniques from the book that were left out (Otsu's method, HSI color model)
 - [docs/validation-protocol.md](./docs/validation-protocol.md) & [docs/device-matrix.md](./docs/device-matrix.md): pilot data collection & device testing
 - [docs/deployment.md](./docs/deployment.md) & `docs/adr/001–006`: Vercel deployment guide & Architecture Decision Records
 
