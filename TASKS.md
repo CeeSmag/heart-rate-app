@@ -23,7 +23,7 @@
 | P9 | PWA, Security, A11y, i18n | 10 | 15 | 🟨 Built (left: axe run of T9.7, screen reader check T9.8) |
 | P10 | Test Automation & Perf | 8 | 16 | ✅ Done |
 | P11 | Validation & Tuning | 9 | 25 | 🟨 Started (study prepared, calculation tested on public recordings, own recordings left) |
-| P12 | Release | 7 | 7 | 🟨 1.0.0 prepared (left: T12.5 to T12.7) |
+| P12 | Release | 7 | 7 | 🟨 1.0.0 released (left: T12.6 on real phones, T12.7) |
 | | **Total** | **129** | **≈ 233** | |
 
 > **Textbook basis:** the processing methods follow Gonzalez & Woods, *Digital Image Processing*, 4th ed. (G&W). See Implementation Plan §5.1 for the chapter of each step.
@@ -261,9 +261,9 @@
   - *Note:* the release does not wait for the rest of P11 (decided on 2026-12-16). Its limits are in the README and the changelog.
 - [x] **T12.2** Final docs pass: README (demo link, screenshots, how to run), CONTRIBUTING, architecture, algorithm, ADRs · P:M · Est:2 · Deps:P11
 - [x] **T12.3** `CHANGELOG.md` for 1.0.0 (Keep a Changelog format) · P:M · Est:0.5 · Deps:T12.2
-- [ ] **T12.4** Release checklist: DoD for all Must tasks, CI green, Lighthouse ≥ 90, device matrix updated, disclaimer visible, no development recorder code in the production build · P:M · Est:1 · Deps:T12.1–T12.3
-  - *Progress:* checked on 2026-12-16: all tests pass, Lighthouse 100 in performance, accessibility, best practices and SEO, disclaimer on the home and result screens, no recorder code in the build. Left: the GitHub checks of the release commit. Two Android phones stay open (T1.7), named as a limit of the release.
-- [ ] **T12.5** Tag `v1.0.0` and deploy to production · P:M · Est:0.5 · Deps:T12.4
+- [x] **T12.4** Release checklist: DoD for all Must tasks, CI green, Lighthouse ≥ 90, device matrix updated, disclaimer visible, no development recorder code in the production build · P:M · Est:1 · Deps:T12.1–T12.3
+  - *Progress:* checked on 2026-12-16: all tests pass, Lighthouse 100 in performance, accessibility, best practices and SEO, disclaimer on the home and result screens, no recorder code in the build. The GitHub checks of the release commit passed. Two Android phones stay open (T1.7), named as a limit of the release.
+- [x] **T12.5** Tag `v1.0.0` and deploy to production · P:M · Est:0.5 · Deps:T12.4
 - [ ] **T12.6** Smoke test production on 2+ real phones · P:M · Est:1 · Deps:T12.5
 - [ ] **T12.7** Retrospective and v1.1 backlog (HRV, respiratory rate, iOS native wrapper, …) · P:S · Est:1.5 · Deps:T12.6
 
