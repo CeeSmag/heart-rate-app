@@ -25,10 +25,15 @@ const REMEMBERED = ['person', 'skinTone', 'refDevice'] as const;
 const remembered = (name: (typeof REMEMBERED)[number]) =>
   sessionStorage.getItem(`recording.${name}`) ?? undefined;
 
+/** Shown right at the button, because the top of the form is off the screen on a phone. */
+type Details = { state: 'open' | 'saving' | 'saved' | 'failed'; text: string };
+const OPEN: Details = { state: 'open', text: '' };
+
 export function RecordingForm({ recording }: { recording: Recording }) {
   const [id, setId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
+  const [details, setDetails] = useState(OPEN);
 
   async function save() {
     setFailed(false);
@@ -44,6 +49,7 @@ export function RecordingForm({ recording }: { recording: Recording }) {
 
   useEffect(() => {
     setId(null);
+    setDetails(OPEN);
     void save();
   }, [recording]);
 
@@ -56,6 +62,7 @@ export function RecordingForm({ recording }: { recording: Recording }) {
     for (const name of REMEMBERED) {
       sessionStorage.setItem(`recording.${name}`, String(form.get(name)));
     }
+    setDetails({ state: 'saving', text: 'Saving details…' });
     try {
       await labelRecording(id, {
         refBpm: bpm ? Number(bpm) : null,
@@ -64,9 +71,17 @@ export function RecordingForm({ recording }: { recording: Recording }) {
         person: person ? Number(person) : null,
         skinTone: String(form.get('skinTone')),
       });
-      setMessage('Details saved.');
+      setDetails({
+        state: 'saved',
+        text: bpm
+          ? `Details saved, with ${Number(bpm)} BPM.`
+          : 'Details saved, without a heart rate.',
+      });
     } catch (e) {
-      setMessage(`Details not saved: ${(e as Error).message}`);
+      setDetails({
+        state: 'failed',
+        text: `Details not saved: ${(e as Error).message}. Try again.`,
+      });
     }
   }
 
@@ -79,7 +94,7 @@ export function RecordingForm({ recording }: { recording: Recording }) {
         </button>
       )}
       {id && (
-        <form key={id} onSubmit={(e) => void onSubmit(e)}>
+        <form key={id} onSubmit={(e) => void onSubmit(e)} onInput={() => setDetails(OPEN)}>
           <label>
             Real heart rate (BPM)
             <input name="refBpm" type="number" inputMode="numeric" min="30" max="240" />
@@ -116,7 +131,12 @@ export function RecordingForm({ recording }: { recording: Recording }) {
               <Options of={SKIN_TONES} chosen={remembered('skinTone')} />
             </select>
           </label>
-          <button type="submit">Save details</button>
+          <button type="submit" disabled={details.state === 'saving' || details.state === 'saved'}>
+            Save details
+          </button>
+          <p role="status" class={`debug-saved ${details.state}`}>
+            {details.text}
+          </p>
         </form>
       )}
     </section>
