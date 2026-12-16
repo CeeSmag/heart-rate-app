@@ -15,6 +15,28 @@ export interface FrameSample {
   clipRatio: number;
 }
 
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** RGBA pixels, row by row, as a canvas gives them. */
+export interface Picture {
+  width: number;
+  height: number;
+  pixels: Uint8ClampedArray<ArrayBuffer>;
+}
+
+/** One camera picture for the step-by-step page. Kept in memory only, never stored or sent. */
+export interface CameraPicture {
+  full: Picture;
+  region: Rect;
+  /** The region after shrinking. This is what the app measures. */
+  shrunk: Picture;
+}
+
 export interface FingerStatus {
   present: boolean;
   reason?: 'too-dark' | 'not-red' | 'non-uniform' | 'saturated';
@@ -56,6 +78,8 @@ export interface FrameSource {
   readonly kind: 'camera' | 'recorded' | 'synthetic';
   start(onSample: (s: FrameSample) => void): Promise<SourceInfo>;
   stop(): Promise<void>;
+  /** The picture the camera sees now, or `null` if there is none. */
+  takePicture?(): CameraPicture | null;
 }
 
 export interface SourceInfo {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { iqr, mean, median, quantile, std } from '@core/dsp/stats';
+import { iqr, mean, median, quantile, std } from '@core/imageProcessing/index';
 
 describe('stats helpers', () => {
   describe('mean', () => {

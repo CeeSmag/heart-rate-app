@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RingBuffer } from '@core/dsp/ringBuffer';
+import { RingBuffer } from '@core/dsp/index';
 
 describe('RingBuffer', () => {
   it('validates positive integer capacity', () => {

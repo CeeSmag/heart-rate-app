@@ -34,7 +34,11 @@ test.describe('first visit', () => {
     await test.step('shows how it was calculated', async () => {
       await page.getByRole('link', { name: 'How it was calculated' }).click();
       await heading(page, 'How your heart rate was calculated');
-      await expect(page.locator('.chart')).toHaveCount(9);
+      await expect(page.locator('.stage')).toHaveCount(17);
+      await expect(page.locator('.chart')).toHaveCount(13);
+      await expect(page.locator('.pixels canvas')).toHaveCount(5);
+      await expect(page.locator('.rules .met')).toHaveCount(4);
+      await expect(page.getByText('In the book: section 3.5, page 165')).toBeVisible();
       await page.getByRole('slider').fill('0');
       await expect(page.getByText('Part 1 of 11, seconds 3 to 13')).toBeVisible();
       await page.getByRole('link', { name: 'Back' }).click();

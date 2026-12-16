@@ -1,4 +1,5 @@
-// Iterative radix-2 Cooley-Tukey FFT and inverse FFT (T3.8, G&W Ch. 4 DFT / FFT).
+// Fast Fourier transform and its inverse: Gonzalez & Woods, section 4.11 "The fast Fourier
+// transform", p. 303. Iterative radix-2 version of the successive-doubling method (T3.8).
 
 export interface ComplexArray {
   re: Float64Array;

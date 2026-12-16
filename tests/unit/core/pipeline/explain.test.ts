@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig } from '@core/config';
-import { generateSyntheticPpg, mean, std, type SyntheticPpgParams } from '@core/dsp/index';
+import { mean, std } from '@core/imageProcessing/index';
+import { generateSyntheticPpg, type SyntheticPpgParams } from '@core/dsp/index';
 import { explainMeasurement } from '@core/pipeline/explain';
 import { HrPipeline } from '@core/pipeline/hrPipeline';
 import type { FrameSample } from '@core/types';

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { defaultConfig } from '@core/config';
-import { generateSyntheticPpg, median } from '@core/dsp/index';
+import { median } from '@core/imageProcessing/index';
+import { generateSyntheticPpg } from '@core/dsp/index';
 import { analyzeWindow } from '@core/pipeline/analyzeWindow';
 
 function estimateSessionMedian(

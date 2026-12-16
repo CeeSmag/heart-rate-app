@@ -331,17 +331,21 @@ heart-rate-app/
 │   └── icons/
 ├── src/
 │   ├── core/                 # PURE logic - no DOM, no browser APIs
-│   │   ├── dsp/
-│   │   │   ├── resample.ts
-│   │   │   ├── detrend.ts
-│   │   │   ├── filters.ts    # frequency-domain Butterworth (G&W Ch. 4)
-│   │   │   ├── fft.ts
+│   │   ├── imageProcessing/     # techniques from the book, one file each
+│   │   │   ├── regionOfInterest.ts
+│   │   │   ├── channelStatistics.ts
+│   │   │   ├── thresholding.ts
+│   │   │   ├── linearInterpolation.ts
+│   │   │   ├── imageNegative.ts
+│   │   │   ├── boxFilter.ts
+│   │   │   ├── unsharpMask.ts
+│   │   │   ├── butterworthFilter.ts
+│   │   │   ├── fastFourierTransform.ts
+│   │   │   └── ...              # full table in the README
+│   │   ├── dsp/                 # own methods, not from the book
+│   │   │   ├── dominantFrequency.ts
 │   │   │   ├── peaks.ts
-│   │   │   ├── heartRate.ts
-│   │   │   └── quality.ts    # SQI
-│   │   ├── vision/
-│   │   │   ├── roi.ts
-│   │   │   └── fingerDetector.ts
+│   │   │   └── quality.ts       # SQI
 │   │   ├── config.ts
 │   │   └── types.ts
 │   ├── services/             # Browser API adapters

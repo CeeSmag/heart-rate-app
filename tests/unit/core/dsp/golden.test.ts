@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig } from '@core/config';
 import {
-  applyFrequencyFilter,
   butterworthBandpassH,
   butterworthHighpassH,
   butterworthLowpassH,
+  filterInFrequencyDomain,
+  interpolateLinearly,
+  mean,
+  negativeAndScale,
+  powerSpectrum,
+  std,
+  unsharpMask,
+} from '@core/imageProcessing/index';
+import {
   computeQuality,
-  detrendMovingAverage,
   dominantFrequency,
   findPeaks,
   hrFromPeaks,
-  mean,
-  normalizeSignal,
-  powerSpectrum,
   refinePeaks,
-  resampleUniform,
-  std,
 } from '@core/dsp/index';
 import butterGolden from '@tests/fixtures/golden/butterworth_vectors.json';
 import pipelineGolden from '@tests/fixtures/golden/pipeline_stages.json';
@@ -48,7 +50,7 @@ describe('Golden tests against Python reference_dsp.py (T3.13)', () => {
     expect(maxAbsDiff(hBp, butterGolden.hBp)).toBeLessThan(1e-12);
 
     const sineIn = Float64Array.from(butterGolden.sineTest.input);
-    const sineOut = applyFrequencyFilter(
+    const sineOut = filterInFrequencyDomain(
       sineIn,
       butterGolden.sineTest.fsHz,
       (f) => butterworthBandpassH(f, butterGolden.lowHz, butterGolden.highHz, butterGolden.order),
@@ -65,24 +67,24 @@ describe('Golden tests against Python reference_dsp.py (T3.13)', () => {
       const clip = Float64Array.from(win.input.clipRatio);
 
       // 1. Resample
-      const resampled = resampleUniform(t, r, cfg.signal.resampleHz);
+      const resampled = interpolateLinearly(t, r, cfg.signal.resampleHz);
       expect(resampled.fps).toBeCloseTo(win.expected.fps, 9);
       expect(resampled.maxGapMs).toBeCloseTo(win.expected.maxGapMs, 9);
       expect(maxAbsDiff(resampled.t, win.expected.tUniform)).toBeLessThan(1e-9);
       expect(maxAbsDiff(resampled.x, win.expected.rUniform)).toBeLessThan(1e-9);
 
       // 2. Normalize
-      const normalized = normalizeSignal(resampled.x);
+      const normalized = negativeAndScale(resampled.x);
       expect(maxAbsDiff(normalized, win.expected.normalized)).toBeLessThan(1e-12);
 
       // 3. Detrend
       const detrendWin = Math.round(cfg.signal.detrendSec * cfg.signal.resampleHz);
-      const detrended = detrendMovingAverage(normalized, detrendWin);
+      const detrended = unsharpMask(normalized, detrendWin);
       expect(maxAbsDiff(detrended, win.expected.detrended)).toBeLessThan(1e-12);
 
       // 4. Frequency-domain Butterworth bandpass
       const padSamples = Math.round(cfg.bandpass.padSec * cfg.signal.resampleHz);
-      const filtered = applyFrequencyFilter(
+      const filtered = filterInFrequencyDomain(
         detrended,
         cfg.signal.resampleHz,
         (f) => butterworthBandpassH(f, cfg.bandpass.lowHz, cfg.bandpass.highHz, cfg.bandpass.order),

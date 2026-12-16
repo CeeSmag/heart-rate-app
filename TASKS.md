@@ -88,7 +88,7 @@
 
 ## P3: Core DSP Library (TypeScript, pure)
 
-> Every task includes its unit tests. Coverage target: ≥ 90% for `src/core/dsp`. *(Achieved: 99.01% statements, 99.25% lines, 100% functions.)*
+> Every task includes its unit tests. Coverage target: ≥ 90% for `src/core/dsp` (since T7.19 also `src/core/imageProcessing`). *(Achieved: 99.01% statements, 99.25% lines, 100% functions.)*
 
 - [x] **T3.1** `types.ts` and `config.ts` exactly as specified in Implementation Plan §4 and §6 · P:M · Est:1 · Deps:T0.7
 - [x] **T3.2** `ringBuffer.ts`: fixed-capacity typed-array circular buffer (`push`, `toArray(lastN)`, `clear`) · P:M · Est:1.5 · Deps:T3.1
@@ -184,6 +184,8 @@
 - [x] **T7.16** `StepsPage` (`#/steps`) for advanced users: the steps in order with a graph and a short explanation each, up to the final heart rate; opened from the result, from a failed measurement and from home · P:M · Est:3 · Deps:T7.15, T7.11, T9.4
 - [x] **T7.17** Keep the signal of the latest measurement in memory only, and say so in `PRIVACY.md` · P:M · Est:1 · Deps:T7.16, T9.6
   - *When:* T7.15 to T7.17 were added after P9 and are done before P10, so that the browser tests cover the page.
+- [x] **T7.18** Show every technique from the textbook on the step-by-step page, with section and page: region of interest, shrinking, RGB channels, histogram and thresholding on a camera picture, then box filter, padding and Hann window on the signal · P:M · Est:4 · Deps:T7.16
+- [x] **T7.19** Name the code after the techniques: `core/imageProcessing/` has one file per technique of the book, `core/dsp/` only our own methods. The old file names in P3 and P4 are from before this · P:M · Est:2 · Deps:T7.18
 - [ ] **T7.x Milestone:** a **full measurement works on a real phone without dev tools** (internal demo) ✅
 
 ---

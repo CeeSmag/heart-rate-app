@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameSample } from '@core/types';
-import { FingerDetector } from '@core/vision/fingerDetector';
 import { generateSyntheticPpg } from '@core/dsp/index';
+import { FingerDetector } from '@core/pipeline/fingerDetector';
 import { formatSamplesCsv, parseSamplesCsv } from '@core/samplesCsv';
 import { RecordedFrameSource } from '@services/frameSource/RecordedFrameSource';
 import { SyntheticFrameSource } from '@services/frameSource/SyntheticFrameSource';

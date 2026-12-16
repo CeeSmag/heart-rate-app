@@ -5,7 +5,8 @@ Heart Rate measures your pulse with the camera of your phone. All processing hap
 ## Camera
 
 - The camera and the flash are on only while you measure.
-- Each picture is reduced to a few average brightness values on your phone and then discarded. Pictures are never kept, saved or sent.
+- Each picture is reduced to a few average brightness values on your phone and then discarded. Pictures are never stored or sent.
+- One picture from the start of your latest measurement stays in the memory of the app, see below.
 
 ## What is stored
 
@@ -17,7 +18,7 @@ Only your results are stored, in the storage of your browser on your phone:
 
 The app also remembers that you have seen the guide and which language you chose.
 
-The brightness values of your latest measurement stay in the memory of the app, so that the page *How it was calculated* can show your signal. They are never stored and are gone when you measure again, reload the page or close the app.
+The brightness values and one picture of your latest measurement stay in the memory of the app, so that the page *How it was calculated* can show how the result came about. They are never stored and are gone when you measure again, reload the page or close the app.
 
 None of this is sent anywhere. There are no accounts, no analytics, no advertising and no third-party scripts. The security headers of the site do not allow the app to connect to other servers.
 

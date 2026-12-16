@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPeaks, hrFromPeaks, refinePeaks } from '@core/dsp/peaks';
+import { findPeaks, hrFromPeaks, refinePeaks } from '@core/dsp/index';
 
 describe('findPeaks & hrFromPeaks (T3.10)', () => {
   it('detects periodic systolic peaks and estimates HR from median IBI', () => {

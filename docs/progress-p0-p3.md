@@ -67,15 +67,15 @@ All 14 tasks (**T3.1–T3.14**) implemented cleanly inside `src/core/` with zero
 | T3.1 | [`src/core/types.ts`](../src/core/types.ts), [`src/core/config.ts`](../src/core/config.ts) | Covered across all tests |
 | T3.2 | [`src/core/dsp/ringBuffer.ts`](../src/core/dsp/ringBuffer.ts) | [`ringBuffer.test.ts`](../tests/unit/core/dsp/ringBuffer.test.ts) |
 | T3.3 | [`src/core/dsp/syntheticPpg.ts`](../src/core/dsp/syntheticPpg.ts) | [`syntheticPpg.test.ts`](../tests/unit/core/dsp/syntheticPpg.test.ts) |
-| T3.4 | [`src/core/dsp/resample.ts`](../src/core/dsp/resample.ts) | [`resample.test.ts`](../tests/unit/core/dsp/resample.test.ts) |
-| T3.5 | [`src/core/dsp/normalize.ts`](../src/core/dsp/normalize.ts), [`src/core/dsp/detrend.ts`](../src/core/dsp/detrend.ts) | [`normalizeAndDetrend.test.ts`](../tests/unit/core/dsp/normalizeAndDetrend.test.ts) |
-| T3.6 | [`src/core/dsp/butterworth.ts`](../src/core/dsp/butterworth.ts) | [`butterworthAndFilter.test.ts`](../tests/unit/core/dsp/butterworthAndFilter.test.ts) |
-| T3.7 | [`src/core/dsp/freqFilter.ts`](../src/core/dsp/freqFilter.ts) | [`butterworthAndFilter.test.ts`](../tests/unit/core/dsp/butterworthAndFilter.test.ts) |
-| T3.8 | [`src/core/dsp/fft.ts`](../src/core/dsp/fft.ts) | [`fft.test.ts`](../tests/unit/core/dsp/fft.test.ts) |
-| T3.9 | [`src/core/dsp/spectrum.ts`](../src/core/dsp/spectrum.ts) | [`spectrum.test.ts`](../tests/unit/core/dsp/spectrum.test.ts) |
+| T3.4 | [`src/core/imageProcessing/linearInterpolation.ts`](../src/core/imageProcessing/linearInterpolation.ts) | [`linearInterpolation.test.ts`](../tests/unit/core/imageProcessing/linearInterpolation.test.ts) |
+| T3.5 | [`src/core/imageProcessing/imageNegative.ts`](../src/core/imageProcessing/imageNegative.ts), [`src/core/imageProcessing/unsharpMask.ts`](../src/core/imageProcessing/unsharpMask.ts) | [`negativeAndUnsharpMask.test.ts`](../tests/unit/core/imageProcessing/negativeAndUnsharpMask.test.ts) |
+| T3.6 | [`src/core/imageProcessing/butterworthFilter.ts`](../src/core/imageProcessing/butterworthFilter.ts) | [`frequencyDomainFilter.test.ts`](../tests/unit/core/imageProcessing/frequencyDomainFilter.test.ts) |
+| T3.7 | [`src/core/imageProcessing/frequencyDomainFilter.ts`](../src/core/imageProcessing/frequencyDomainFilter.ts) | [`frequencyDomainFilter.test.ts`](../tests/unit/core/imageProcessing/frequencyDomainFilter.test.ts) |
+| T3.8 | [`src/core/imageProcessing/fastFourierTransform.ts`](../src/core/imageProcessing/fastFourierTransform.ts) | [`fastFourierTransform.test.ts`](../tests/unit/core/imageProcessing/fastFourierTransform.test.ts) |
+| T3.9 | [`src/core/imageProcessing/powerSpectrum.ts`](../src/core/imageProcessing/powerSpectrum.ts) | [`powerSpectrum.test.ts`](../tests/unit/core/imageProcessing/powerSpectrum.test.ts) |
 | T3.10 | [`src/core/dsp/peaks.ts`](../src/core/dsp/peaks.ts) | [`peaks.test.ts`](../tests/unit/core/dsp/peaks.test.ts) |
 | T3.11 | [`src/core/dsp/quality.ts`](../src/core/dsp/quality.ts) | [`quality.test.ts`](../tests/unit/core/dsp/quality.test.ts) |
-| T3.12 | [`src/core/dsp/stats.ts`](../src/core/dsp/stats.ts) | [`stats.test.ts`](../tests/unit/core/dsp/stats.test.ts) |
+| T3.12 | [`src/core/imageProcessing/meanAndStandardDeviation.ts`](../src/core/imageProcessing/meanAndStandardDeviation.ts) | [`statistics.test.ts`](../tests/unit/core/imageProcessing/statistics.test.ts) |
 | T3.13 | Barrel [`src/core/dsp/index.ts`](../src/core/dsp/index.ts) | [`golden.test.ts`](../tests/unit/core/dsp/golden.test.ts) |
 | T3.14 | `fast-check` devDependency | [`property.test.ts`](../tests/unit/core/dsp/property.test.ts) |
 

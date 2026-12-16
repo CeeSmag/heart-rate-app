@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { dominantFrequency, hann, powerSpectrum } from '@core/dsp/spectrum';
+import { hannWindow, powerSpectrum } from '@core/imageProcessing/index';
+import { dominantFrequency } from '@core/dsp/index';
 
 describe('spectrum helpers (T3.9)', () => {
   it('creates a symmetric Hann window matching np.hanning', () => {
-    expect(hann(0).length).toBe(0);
-    expect(Array.from(hann(1))).toEqual([1]);
-    const w = hann(5);
+    expect(hannWindow(0).length).toBe(0);
+    expect(Array.from(hannWindow(1))).toEqual([1]);
+    const w = hannWindow(5);
     expect(w[0]).toBeCloseTo(0, 12);
     expect(w[1]).toBeCloseTo(0.5, 12);
     expect(w[2]).toBeCloseTo(1.0, 12);

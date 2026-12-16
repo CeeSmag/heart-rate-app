@@ -2,6 +2,7 @@
 
 > **Textbook basis:** R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th ed. (Pearson, 2018), cited as **G&W**.
 > **Algorithm version:** `1.2.0` (matches `ALGORITHM_VERSION` in `src/core/config.ts` and `research/reference_dsp.py`).
+> **Files:** techniques from the book are in `src/core/imageProcessing/`, one file each, with section and page. Our own methods are in `src/core/dsp/`. The [README](../README.md#method) has the full table.
 > **No machine learning:** every stage is deterministic classical image and signal processing.
 
 ---
@@ -45,7 +46,7 @@ Video Frame (320×240, ~30 fps)
 - Discard the first `calibrationSec = 3 s` after finger contact to allow camera auto-exposure/auto-white-balance to settle.
 - Every `hopSec = 1 s`, extract the most recent `windowSec = 10 s` window.
 
-### Step 5 — Uniform Linear Resampling (`resample.ts`)
+### Step 5 — Uniform Linear Resampling (`linearInterpolation.ts`)
 - **G&W reference:** Ch. 2 (linear interpolation), Ch. 4 (sampling & aliasing).
 - **Formulas:**
   $$\text{FPS} = \frac{N - 1}{(t_{N-1} - t_0)/1000}, \quad \Delta t_{\max} = \max_{1 \le i < N}(t_i - t_{i-1})$$
@@ -53,19 +54,19 @@ Video Frame (320×240, ~30 fps)
   Otherwise interpolate linearly onto $t_k = t_0 + k \cdot \frac{1000}{f_s}$ with $f_s = 30\text{ Hz}$:
   $$x_{\text{out}}(t_k) = x_j + \frac{t_k - t_j}{t_{j+1} - t_j}(x_{j+1} - x_j), \quad t_j \le t_k \le t_{j+1}$$
 
-### Step 6 — Sign Inversion & DC Normalization (`normalize.ts`)
+### Step 6 — Sign Inversion & DC Normalization (`imageNegative.ts`)
 - **G&W reference:** Ch. 3 (intensity transformations: image negative & scaling).
 - **Formula:**
   $$x_{\text{norm}}[i] = -\frac{r[i] - \bar{r}}{\bar{r}}$$
   More arterial blood during systole absorbs more light (reducing transmitted red intensity); negating makes systolic peaks point upward and normalizing by $\bar{r}$ yields dimensionless AC/DC modulation independent of flashlight brightness.
 
-### Step 7 — Moving-Average Detrending (`detrend.ts`)
+### Step 7 — Moving-Average Detrending (`boxFilter.ts`, `unsharpMask.ts`)
 - **G&W reference:** Ch. 3 (smoothing spatial filters, 1D box averaging kernel).
 - **Formula:** With $h = \lfloor W / 2 \rfloor$ ($W = 30$ samples = 1.0 s at 30 Hz):
   $$x_{\text{det}}[i] = x_{\text{norm}}[i] - \frac{1}{\text{hi}(i) - \text{lo}(i) + 1}\sum_{m=\text{lo}(i)}^{\text{hi}(i)} x_{\text{norm}}[m]$$
   where $\text{lo}(i) = \max(0, i - h)$ and $\text{hi}(i) = \min(N - 1, i + h)$. Computed in $O(N)$ using prefix sums. Removes slow DC drift and respiratory baseline wander (~0.2–0.3 Hz).
 
-### Step 8 — Frequency-Domain Butterworth Band-Pass Filter (`butterworth.ts`, `freqFilter.ts`)
+### Step 8 — Frequency-Domain Butterworth Band-Pass Filter (`butterworthFilter.ts`, `padding.ts`, `frequencyDomainFilter.ts`)
 - **G&W reference:** Ch. 4 (DFT, zero-padding to eliminate circular convolution wraparound, Butterworth lowpass/highpass/bandpass transfer functions).
 - **Transfer functions** ($f_L = 0.5\text{ Hz} = 30\text{ BPM}$, $f_H = 3.5\text{ Hz} \approx 210\text{ BPM}$, order $n = 2$):
   $$H_{\text{LP}}(f) = \frac{1}{1 + \left(|f| / f_H\right)^{2n}}, \qquad H_{\text{HP}}(f) = \begin{cases} 0 & f = 0 \\ \dfrac{1}{1 + \left(f_L / |f|\right)^{2n}} & f \neq 0 \end{cases}$$
@@ -76,7 +77,7 @@ Video Frame (320×240, ~30 fps)
   3. Multiply $X(f) \cdot H_{\text{BP}}(f)$, take inverse FFT, and crop back to length $N$.
 - **Properties:** Because $H_{\text{BP}}(f)$ is real and even, phase shift is **identically zero** across all frequencies. By the G&W convention, $H_{\text{LP}}(f_H) = H_{\text{HP}}(f_L) = 0.5$.
 
-### Steps 9–10 — Power Spectrum, Parabolic Interpolation & Harmonic Check (`fft.ts`, `spectrum.ts`)
+### Steps 9–10 — Power Spectrum, Parabolic Interpolation & Harmonic Check (`fastFourierTransform.ts`, `hannWindow.ts`, `powerSpectrum.ts`, `dominantFrequency.ts`)
 - **G&W reference:** Ch. 4 (FFT, power spectrum, spectral leakage windowing).
 - Multiply the filtered 10 s window by a symmetric **Hann window**:
   $$w[i] = \frac{1}{2}\left(1 - \cos\left(\frac{2\pi i}{N - 1}\right)\right)$$

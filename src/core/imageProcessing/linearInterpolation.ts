@@ -1,45 +1,23 @@
-// Uniform linear resampling and timing diagnostics (T3.4, G&W Ch. 2 interpolation & Ch. 4 sampling).
+// Linear interpolation: Gonzalez & Woods, section 2.4 "Image interpolation", p. 77.
+// The book resizes pictures with it. Here it reads the signal at evenly spaced times (T3.4).
+import { measureTiming } from '../dsp/timing';
 
-export interface TimingStats {
-  fps: number;
-  maxGapMs: number;
-  durationSec: number;
-}
-
-export interface ResampleResult {
+export interface InterpolationResult {
   t: Float64Array;
   x: Float64Array;
   fps: number;
   maxGapMs: number;
 }
 
-/** Measure achieved FPS, largest inter-frame gap (ms), and span (s) from timestamps in ms. */
-export function measureTiming(t: Float64Array): TimingStats {
-  const n = t.length;
-  if (n < 2) {
-    return { fps: 0, maxGapMs: 0, durationSec: 0 };
-  }
-  let maxGapMs = 0;
-  for (let i = 1; i < n; i++) {
-    const dt = (t[i] ?? 0) - (t[i - 1] ?? 0);
-    if (dt > maxGapMs) maxGapMs = dt;
-  }
-  const durationSec = ((t[n - 1] ?? 0) - (t[0] ?? 0)) / 1000;
-  if (durationSec <= 0) {
-    return { fps: 0, maxGapMs, durationSec: 0 };
-  }
-  return {
-    fps: (n - 1) / durationSec,
-    maxGapMs,
-    durationSec,
-  };
-}
-
 /**
  * Linearly interpolate irregularly sampled (t [ms], x) onto a uniform grid at `fsHz`.
  * Assumes `t` is monotonically non-decreasing and has the same length as `x`.
  */
-export function resampleUniform(t: Float64Array, x: Float64Array, fsHz: number): ResampleResult {
+export function interpolateLinearly(
+  t: Float64Array,
+  x: Float64Array,
+  fsHz: number,
+): InterpolationResult {
   const n = Math.min(t.length, x.length);
   if (n < 2 || !Number.isFinite(fsHz) || fsHz <= 0) {
     return { t: new Float64Array(0), x: new Float64Array(0), fps: 0, maxGapMs: 0 };

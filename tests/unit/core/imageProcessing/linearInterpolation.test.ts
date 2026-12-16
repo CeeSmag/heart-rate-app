@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { measureTiming, resampleUniform } from '@core/dsp/resample';
+import { interpolateLinearly } from '@core/imageProcessing/index';
+import { measureTiming } from '@core/dsp/index';
 
 describe('resampleUniform & measureTiming', () => {
   it('reconstructs a sine wave from ±5 ms jittered timestamps with RMSE < 1%', () => {
@@ -22,7 +23,7 @@ describe('resampleUniform & measureTiming', () => {
       x[i] = Math.sin(2 * Math.PI * freqHz * ((t[i] ?? 0) / 1000));
     }
 
-    const res = resampleUniform(t, x, fs);
+    const res = interpolateLinearly(t, x, fs);
     expect(res.fps).toBeCloseTo(30, 1);
     expect(res.maxGapMs).toBeLessThan(45);
 
@@ -41,7 +42,7 @@ describe('resampleUniform & measureTiming', () => {
   it('preserves a linear function exactly across irregular intervals', () => {
     const t = new Float64Array([0, 25, 70, 100, 150, 200]);
     const x = Float64Array.from(t, (ms) => 3 + 0.05 * ms);
-    const res = resampleUniform(t, x, 20); // every 50 ms
+    const res = interpolateLinearly(t, x, 20); // every 50 ms
     expect(Array.from(res.t)).toEqual([0, 50, 100, 150, 200]);
     for (let i = 0; i < res.t.length; i++) {
       expect(res.x[i]).toBeCloseTo(3 + 0.05 * (res.t[i] ?? 0), 12);
@@ -56,14 +57,14 @@ describe('resampleUniform & measureTiming', () => {
       maxGapMs: 0,
       durationSec: 0,
     });
-    const empty = resampleUniform(new Float64Array([0]), new Float64Array([1]), 30);
+    const empty = interpolateLinearly(new Float64Array([0]), new Float64Array([1]), 30);
     expect(empty.t.length).toBe(0);
-    const badFs = resampleUniform(new Float64Array([0, 100]), new Float64Array([1, 2]), 0);
+    const badFs = interpolateLinearly(new Float64Array([0, 100]), new Float64Array([1, 2]), 0);
     expect(badFs.t.length).toBe(0);
-    const flatT = resampleUniform(new Float64Array([5, 5]), new Float64Array([1, 2]), 30);
+    const flatT = interpolateLinearly(new Float64Array([5, 5]), new Float64Array([1, 2]), 30);
     expect(flatT.t.length).toBe(0);
     // Duplicate intermediate timestamp
-    const dup = resampleUniform(
+    const dup = interpolateLinearly(
       new Float64Array([0, 50, 50, 100]),
       new Float64Array([0, 5, 5, 10]),
       20,

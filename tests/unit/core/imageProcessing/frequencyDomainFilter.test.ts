@@ -3,8 +3,9 @@ import {
   butterworthBandpassH,
   butterworthHighpassH,
   butterworthLowpassH,
-} from '@core/dsp/butterworth';
-import { applyFrequencyFilter, reflectPad } from '@core/dsp/freqFilter';
+  filterInFrequencyDomain,
+  mirrorPad,
+} from '@core/imageProcessing/index';
 
 describe('Butterworth frequency-domain transfer functions (T3.6, G&W Ch. 4)', () => {
   it('evaluates |H| = 0.5 at cut-offs, 0 at DC for HP/BP, and ~1 in the passband', () => {
@@ -40,12 +41,12 @@ describe('Butterworth frequency-domain transfer functions (T3.6, G&W Ch. 4)', ()
   });
 });
 
-describe('applyFrequencyFilter & reflectPad (T3.7)', () => {
+describe('applyFrequencyFilter & mirrorPad (T3.7)', () => {
   it('mirrors endpoints without duplicating the boundary sample', () => {
     const x = new Float64Array([10, 20, 30, 40, 50]);
-    expect(Array.from(reflectPad(x, 2))).toEqual([30, 20, 10, 20, 30, 40, 50, 40, 30]);
-    expect(Array.from(reflectPad(x, 0))).toEqual([10, 20, 30, 40, 50]);
-    expect(reflectPad(new Float64Array(0), 2).length).toBe(0);
+    expect(Array.from(mirrorPad(x, 2))).toEqual([30, 20, 10, 20, 30, 40, 50, 40, 30]);
+    expect(Array.from(mirrorPad(x, 0))).toEqual([10, 20, 30, 40, 50]);
+    expect(mirrorPad(new Float64Array(0), 2).length).toBe(0);
   });
 
   it('passes an in-band wave with zero phase shift, no wraparound artefacts, and suppresses stopbands', () => {
@@ -66,8 +67,8 @@ describe('applyFrequencyFilter & reflectPad (T3.7)', () => {
 
     const H = (f: Float64Array) => butterworthBandpassH(f, 0.7, 3.5, 2);
     const gain = butterworthBandpassH(new Float64Array([1.5]), 0.7, 3.5, 2)[0] ?? 1;
-    const outWave = applyFrequencyFilter(wave, fs, H, 30);
-    const outMixed = applyFrequencyFilter(mixed, fs, H, 30);
+    const outWave = filterInFrequencyDomain(wave, fs, H, 30);
+    const outMixed = filterInFrequencyDomain(mixed, fs, H, 30);
 
     // Zero phase shift check via cross-correlation at lag 0 vs lags +-1
     let corr0 = 0;
@@ -95,8 +96,8 @@ describe('applyFrequencyFilter & reflectPad (T3.7)', () => {
       Math.cos((2 * Math.PI * 1.55 * i) / fs),
     );
     const gainHalf = butterworthBandpassH(new Float64Array([1.55]), 0.7, 3.5, 2)[0] ?? 1;
-    const paddedOut = applyFrequencyFilter(halfCycle, fs, H, 30);
-    const unpaddedOut = applyFrequencyFilter(halfCycle, fs, H, 0);
+    const paddedOut = filterInFrequencyDomain(halfCycle, fs, H, 30);
+    const unpaddedOut = filterInFrequencyDomain(halfCycle, fs, H, 0);
     const edgeErrPadded = Math.abs((paddedOut[0] ?? 0) - gainHalf * (halfCycle[0] ?? 0));
     const edgeErrUnpadded = Math.abs((unpaddedOut[0] ?? 0) - gainHalf * (halfCycle[0] ?? 0));
     expect(edgeErrPadded).toBeLessThan(edgeErrUnpadded);
@@ -114,7 +115,7 @@ describe('applyFrequencyFilter & reflectPad (T3.7)', () => {
 
   it('handles empty signal and invalid fsHz', () => {
     const H = (f: Float64Array) => butterworthBandpassH(f, 0.7, 3.5, 2);
-    expect(applyFrequencyFilter(new Float64Array(0), 30, H, 10).length).toBe(0);
-    expect(() => applyFrequencyFilter(new Float64Array([1, 2]), 0, H, 1)).toThrow(RangeError);
+    expect(filterInFrequencyDomain(new Float64Array(0), 30, H, 10).length).toBe(0);
+    expect(() => filterInFrequencyDomain(new Float64Array([1, 2]), 0, H, 1)).toThrow(RangeError);
   });
 });

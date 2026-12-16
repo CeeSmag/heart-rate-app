@@ -1,19 +1,7 @@
-// Finger-on-lens rules and debouncing (T4.2, IMPLEMENTATION_PLAN.md §5.1 step 2).
+// Finger status over time, without flicker (T4.2, IMPLEMENTATION_PLAN.md §5.1 step 2).
 import { defaultConfig, type FingerConfig } from '../config';
+import { type ChannelStatistics, thresholdFinger } from '../imageProcessing/index';
 import type { FingerStatus } from '../types';
-import type { RoiStats } from './roi';
-
-/**
- * Classify a single frame. Colour is checked before saturation, so a bright white scene reads as
- * "not red" and only an over-exposed finger reads as "saturated".
- */
-export function detectFinger(s: RoiStats, cfg: FingerConfig = defaultConfig.finger): FingerStatus {
-  if (s.r < cfg.minRed) return { present: false, reason: 'too-dark' };
-  if (s.r / Math.max(s.g, 1) < cfg.minRedGreenRatio) return { present: false, reason: 'not-red' };
-  if (s.clipRatio > cfg.maxClipRatio) return { present: false, reason: 'saturated' };
-  if (s.rStd > cfg.maxRedStd) return { present: false, reason: 'non-uniform' };
-  return { present: true };
-}
 
 /**
  * Debounced finger status. Presence flips after `debounceFrames` consecutive frames agree on it,
@@ -28,8 +16,8 @@ export class FingerDetector {
 
   constructor(private readonly cfg: FingerConfig = defaultConfig.finger) {}
 
-  push(s: RoiStats): FingerStatus {
-    const raw = detectFinger(s, this.cfg);
+  push(s: ChannelStatistics): FingerStatus {
+    const raw = thresholdFinger(s, this.cfg);
     const samePresence = raw.present === this.last?.present;
     this.presenceRun = samePresence ? this.presenceRun + 1 : 1;
     this.statusRun = samePresence && raw.reason === this.last?.reason ? this.statusRun + 1 : 1;

@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { measureTiming } from '../src/core/dsp/resample.ts';
+import { measureTiming } from '../src/core/dsp/timing.ts';
 import { formatSamplesCsv } from '../src/core/samplesCsv.ts';
 import type { FrameSample } from '../src/core/types';
 import type { AppResult } from '../src/services/devRecorder';

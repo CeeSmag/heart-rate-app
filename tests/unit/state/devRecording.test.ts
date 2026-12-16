@@ -8,12 +8,21 @@ const session: FinishedSession = {
   source: 'camera',
   info: { width: 240, height: 320, torch: 'on' },
   samples: generateSyntheticPpg({ hrBpm: 72, durationSec: 1 }).samples,
+  picture: {
+    full: { width: 1, height: 1, pixels: new Uint8ClampedArray(4) },
+    region: { x: 0, y: 0, w: 1, h: 1 },
+    shrunk: { width: 1, height: 1, pixels: new Uint8ClampedArray(4) },
+  },
   analyzed: false,
   end: { name: 'idle' },
 };
 const none = { bpm: null, confidence: '', sqi: null };
 
 describe('toRecording (T6.7)', () => {
+  it('never contains the picture', () => {
+    expect(Object.keys(toRecording(session)!).sort()).toEqual(['app', 'samples', 'source']);
+  });
+
   it.each<[FinishedSession['end'], object]>([
     [
       {

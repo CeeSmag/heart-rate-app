@@ -1,14 +1,9 @@
-export { butterworthBandpassH, butterworthHighpassH, butterworthLowpassH } from './butterworth';
-export { detrendGain, detrendMovingAverage } from './detrend';
-export { fft, fftFreq, fftReal, ifft, nextPow2, type ComplexArray } from './fft';
-export { applyFrequencyFilter, reflectPad } from './freqFilter';
-export { normalizeSignal } from './normalize';
+// Methods that are not from the textbook. Those from the book are in `core/imageProcessing`.
+export { dominantFrequency } from './dominantFrequency';
 export { findPeaks, hrFromPeaks, refinePeaks, type FindPeaksOptions } from './peaks';
 export { computeQuality } from './quality';
-export { measureTiming, resampleUniform, type ResampleResult, type TimingStats } from './resample';
 export { RingBuffer } from './ringBuffer';
-export { dominantFrequency, hann, powerSpectrum } from './spectrum';
-export { iqr, mean, median, quantile, std } from './stats';
+export { measureTiming, type TimingStats } from './timing';
 export {
   generateSyntheticPpg,
   type MotionSpike,

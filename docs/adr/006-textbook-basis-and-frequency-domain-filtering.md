@@ -19,7 +19,7 @@ Trace every image and signal processing step directly to **Gonzalez & Woods (4th
   $$H_{\text{BP}}(f) = H_{\text{HP}}(f) \cdot H_{\text{LP}}(f)$$
 - **Application:** Reflection-pad the window by 1 s on each side, zero-pad to a power-of-two `nfft` (eliminating circular convolution wraparound error per G&W Ch. 4), compute forward FFT, multiply spectrum by real symmetric $H_{\text{BP}}(f)$, compute inverse FFT, and crop back to the original window length.
 
-Both the Python reference implementation (`research/reference_dsp.py`) and the TypeScript library (`src/core/dsp/`) implement this exact FFT-based transfer function (not SciPy `filtfilt`).
+Both the Python reference implementation (`research/reference_dsp.py`) and the TypeScript library (`src/core/imageProcessing/`) implement this exact FFT-based transfer function (not SciPy `filtfilt`).
 
 ## Consequences
 

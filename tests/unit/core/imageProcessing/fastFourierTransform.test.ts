@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fft, fftFreq, fftReal, ifft, nextPow2 } from '@core/dsp/fft';
+import { fft, fftFreq, fftReal, ifft, nextPow2 } from '@core/imageProcessing/index';
 import fftGolden from '@tests/fixtures/golden/fft_vectors.json';
 
 describe('FFT & IFFT (T3.8)', () => {

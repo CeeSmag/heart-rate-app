@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig } from '@core/config';
-import { detectFinger, FingerDetector } from '@core/vision/fingerDetector';
-import type { RoiStats } from '@core/vision/roi';
+import {
+  type ChannelStatistics,
+  thresholdFinger,
+  thresholdRules,
+} from '@core/imageProcessing/index';
+import { FingerDetector } from '@core/pipeline/fingerDetector';
 
-const finger: RoiStats = { r: 185, g: 40, b: 20, rStd: 8, clipRatio: 0.02 };
-const dark: RoiStats = { r: 12, g: 10, b: 9, rStd: 4, clipRatio: 0 };
-const scene: RoiStats = { r: 140, g: 130, b: 120, rStd: 45, clipRatio: 0.01 };
+const finger: ChannelStatistics = { r: 185, g: 40, b: 20, rStd: 8, clipRatio: 0.02 };
+const dark: ChannelStatistics = { r: 12, g: 10, b: 9, rStd: 4, clipRatio: 0 };
+const scene: ChannelStatistics = { r: 140, g: 130, b: 120, rStd: 45, clipRatio: 0.01 };
 const N = defaultConfig.finger.debounceFrames;
 
-function pushMany(d: FingerDetector, s: RoiStats, count: number) {
+function pushMany(d: FingerDetector, s: ChannelStatistics, count: number) {
   let status = d.push(s);
   for (let i = 1; i < count; i++) status = d.push(s);
   return status;
 }
 
 describe('detectFinger truth table (T4.2)', () => {
-  it.each<[string, RoiStats, ReturnType<typeof detectFinger>]>([
+  it.each<[string, ChannelStatistics, ReturnType<typeof thresholdFinger>]>([
     ['lit finger', finger, { present: true }],
     ['dark', dark, { present: false, reason: 'too-dark' }],
     ['normal scene', scene, { present: false, reason: 'not-red' }],
@@ -37,7 +41,19 @@ describe('detectFinger truth table (T4.2)', () => {
       { present: true },
     ],
   ])('%s', (_name, stats, expected) => {
-    expect(detectFinger(stats)).toEqual(expected);
+    expect(thresholdFinger(stats)).toEqual(expected);
+  });
+});
+
+describe('thresholdRules', () => {
+  it('lists every value with its threshold', () => {
+    const { minRed, minRedGreenRatio, maxClipRatio, maxRedStd } = defaultConfig.finger;
+    expect(thresholdRules({ ...finger, rStd: 60 })).toEqual([
+      { reason: 'too-dark', value: 185, threshold: minRed, passed: true },
+      { reason: 'not-red', value: 185 / 40, threshold: minRedGreenRatio, passed: true },
+      { reason: 'saturated', value: 0.02, threshold: maxClipRatio, passed: true },
+      { reason: 'non-uniform', value: 60, threshold: maxRedStd, passed: false },
+    ]);
   });
 });
 

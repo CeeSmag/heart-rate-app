@@ -12,24 +12,38 @@ Everything runs in the browser on the phone. No video or data is uploaded anywhe
 
 ## Method
 
-Each video frame goes through the following steps:
+The techniques are from the textbook R. C. Gonzalez & R. E. Woods, *Digital Image Processing*, 4th edition, global edition (Pearson, 2018). Sections and page numbers are from that edition. **The code is in [`src/core/imageProcessing/`](./src/core/imageProcessing/), in files named after the techniques.** In the app, *How it was calculated* shows every one of them with the user's own measurement.
 
-| # | Step | What happens | Book topic |
-| --- | --- | --- | --- |
-| 1 | Frame capture | Rear camera at low resolution (320×240, ~30 fps), flash on | Image sensing and acquisition |
-| 2 | ROI | The centre 50% of the frame is cropped and downscaled to 64×64 | Sampling, interpolation |
-| 3 | Feature extraction | Mean of the R, G and B channels, standard deviation of R, ratio of saturated pixels (R ≥ 250) | Colour images, statistical descriptors, histograms |
-| 4 | Finger detection | Rule-based thresholds on brightness, redness (R/G ratio) and uniformity | Thresholding / colour segmentation |
+On each video frame:
 
-The per-frame mean red values over time form a 1D signal, which is then processed:
+| # | Technique | What the app does with it | Section | Page | File |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Image sensing and acquisition | Rear camera at low resolution (320×240, ~30 fps), flash on | 2.3 | 57 | [`CameraFrameSource.ts`](./src/services/frameSource/CameraFrameSource.ts) |
+| 2 | Region of interest | The centre of the frame, half its width and height | 2.6 | 90 | [`regionOfInterest.ts`](./src/core/imageProcessing/regionOfInterest.ts) |
+| 3 | Image interpolation (shrinking) | The region is resized to 64×64 pixels, by the browser | 2.4 | 77 | [`CameraFrameSource.ts`](./src/services/frameSource/CameraFrameSource.ts) |
+| 4 | RGB color model | Red, green and blue are used separately | 6.2 | 407 | [`channelStatistics.ts`](./src/core/imageProcessing/channelStatistics.ts) |
+| 5 | Histogram, mean and standard deviation | How bright and how even the red is, and the share of overexposed pixels (R ≥ 250) | 3.3 | 133, 150 | [`meanAndStandardDeviation.ts`](./src/core/imageProcessing/meanAndStandardDeviation.ts), [`channelStatistics.ts`](./src/core/imageProcessing/channelStatistics.ts) |
+| 6 | Thresholding | Finger or no finger, from brightness, redness (R/G), overexposure and evenness | 10.3 | 743 | [`thresholding.ts`](./src/core/imageProcessing/thresholding.ts) |
 
-| # | Step | What happens | Book topic |
-| --- | --- | --- | --- |
-| 5 | Resampling | Frames don't arrive at a perfectly constant rate, so the signal is interpolated onto a uniform 30 Hz grid | Interpolation |
-| 6 | Normalisation & detrending | Subtract the mean, then remove slow drift with a moving-average (box) filter | Smoothing filters |
-| 7 | Band-pass filter | Butterworth band-pass, 0.5–3.5 Hz (30–210 BPM) | Frequency domain filtering |
-| 8 | Heart rate | Dominant frequency from the FFT, cross-checked with peak detection in the time domain | Discrete Fourier transform / FFT |
-| 9 | Signal quality | A quality score (spectral peak strength, agreement of the two estimates, motion, clipping). Bad readings are rejected and the user is asked to try again | Noise models |
+The mean red values of all frames form a 1D signal. The same techniques work on it, in one dimension instead of two:
+
+| # | Technique | What the app does with it | Section | Page | File |
+| --- | --- | --- | --- | --- | --- |
+| 7 | Linear interpolation | Frames do not arrive at a perfectly constant rate, so the signal is read at exactly 30 Hz | 2.4 | 77 | [`linearInterpolation.ts`](./src/core/imageProcessing/linearInterpolation.ts) |
+| 8 | Image negative | Turns the signal upside down, so that heartbeats point up, and scales it by its mean | 3.2 | 122 | [`imageNegative.ts`](./src/core/imageProcessing/imageNegative.ts) |
+| 9 | Box filter | Smooths the signal with a 1 s moving average | 3.5 | 165 | [`boxFilter.ts`](./src/core/imageProcessing/boxFilter.ts) |
+| 10 | Unsharp mask | Signal minus smoothed signal, which removes slow drift | 3.6 | 182 | [`unsharpMask.ts`](./src/core/imageProcessing/unsharpMask.ts) |
+| 11 | Mirror and zero padding | Prevents errors at the edges of the signal | 3.5, 4.6 | 171, 256 | [`padding.ts`](./src/core/imageProcessing/padding.ts) |
+| 12 | Fast Fourier transform | Splits the signal into its frequencies | 4.11 | 303 | [`fastFourierTransform.ts`](./src/core/imageProcessing/fastFourierTransform.ts) |
+| 13 | Butterworth filter | Highpass times lowpass keep 0.5–3.5 Hz (30–210 BPM) | 4.8, 4.9 | 278, 285 | [`butterworthFilter.ts`](./src/core/imageProcessing/butterworthFilter.ts) |
+| 14 | Filtering in the frequency domain | Transform, multiply by the filter, transform back | 4.7 | 266 | [`frequencyDomainFilter.ts`](./src/core/imageProcessing/frequencyDomainFilter.ts) |
+| 15 | Hann window | Reduces frequency leakage before the next transform | 4.6, 5.11 | 257, 382 | [`hannWindow.ts`](./src/core/imageProcessing/hannWindow.ts) |
+| 16 | Power spectrum | Its strongest frequency is the heart rate | 4.6 | 249 | [`powerSpectrum.ts`](./src/core/imageProcessing/powerSpectrum.ts) |
+| 17 | Median | The middle value of all 10 s windows is the result, so single wrong ones do not matter | 3.6, 5.3 | 174, 330 | [`median.ts`](./src/core/imageProcessing/median.ts) |
+
+**Where the app differs from the book:** it thresholds whole pictures, not single pixels. Its band-pass is a highpass times a lowpass, where the book uses 1 minus a band-reject filter (section 4.10, page 297). It uses the unsharp mask itself, which the book adds back to the picture to sharpen it.
+
+**Not from the book:** finding single heartbeats, the check for an echo at twice the heart rate, and the signal quality score that rejects bad readings. These are in [`src/core/dsp/`](./src/core/dsp/).
 
 All the parameters (thresholds, cut-off frequencies, window lengths) are in one config file so they can be tuned and tested. More detail is in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md#5-algorithm-specification-v1).
 

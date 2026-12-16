@@ -1,29 +1,7 @@
-// Statistical helpers for DSP and quality/result aggregation (T3.12).
-
-/** Arithmetic mean. Returns NaN for empty input. */
-export function mean(x: ArrayLike<number>): number {
-  const n = x.length;
-  if (n === 0) return NaN;
-  let sum = 0;
-  for (let i = 0; i < n; i++) {
-    sum += x[i] ?? 0;
-  }
-  return sum / n;
-}
-
-/** Population standard deviation (ddof = 0, matching NumPy np.std). Returns NaN for empty input. */
-export function std(x: ArrayLike<number>): number {
-  const n = x.length;
-  if (n === 0) return NaN;
-  if (n === 1) return 0;
-  const mu = mean(x);
-  let sumSq = 0;
-  for (let i = 0; i < n; i++) {
-    const d = (x[i] ?? 0) - mu;
-    sumSq += d * d;
-  }
-  return Math.sqrt(sumSq / n);
-}
+// Median and other order statistics: Gonzalez & Woods, section 3.6 "Order-statistic (nonlinear)
+// filters", p. 174, and section 5.3 "Order-statistic filters", p. 330 (T3.12).
+// The book replaces a pixel by the median of its neighbours. Here the median of all windows is the
+// heart rate, and for the same reason: single wrong values do not change it.
 
 /** Linear-interpolation quantile in [0, 1], matching NumPy's default percentile method. */
 export function quantile(x: ArrayLike<number>, q: number): number {
@@ -44,7 +22,7 @@ export function quantile(x: ArrayLike<number>, q: number): number {
   return vLo + frac * (vHi - vLo);
 }
 
-/** Median (order-statistic filter basis, G&W Ch. 3/5). Returns NaN for empty input. */
+/** Returns NaN for empty input. */
 export function median(x: ArrayLike<number>): number {
   return quantile(x, 0.5);
 }

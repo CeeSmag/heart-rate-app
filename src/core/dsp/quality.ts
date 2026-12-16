@@ -1,7 +1,7 @@
 // Signal Quality Index (SQI) computation (T3.11, IMPLEMENTATION_PLAN.md §5.2).
 import { defaultConfig } from '../config';
 import type { QualityInput, QualityReport } from '../types';
-import { std } from './stats';
+import { std } from '../imageProcessing/index';
 
 function clamp01(v: number): number {
   if (!Number.isFinite(v) || v <= 0) return 0;

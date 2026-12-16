@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeQuality } from '@core/dsp/quality';
-import { dominantFrequency, powerSpectrum } from '@core/dsp/spectrum';
+import { powerSpectrum } from '@core/imageProcessing/index';
+import { computeQuality, dominantFrequency } from '@core/dsp/index';
 
 describe('computeQuality (T3.11)', () => {
   it('assigns high SQI to a clean periodic PPG signal with matching estimators', () => {

@@ -89,8 +89,8 @@ flowchart TD
         DspWorker["dsp.worker.ts"]
     end
     subgraph Core["src/core (pure)"]
-        Vision["vision/*"]
-        DSP["dsp/*"]
+        Book["imageProcessing/* (techniques from the book)"]
+        DSP["dsp/* (own methods)"]
         Pipeline["pipeline/hrPipeline.ts"]
         Config["config.ts"]
         Types["types.ts"]
@@ -105,13 +105,14 @@ flowchart TD
     Controller --> WakeLock
     FrameSrc --> Camera
     FrameSrc --> Torch
-    FrameSrc --> Vision
+    FrameSrc --> Book
     DspClient --> DspWorker
     DspWorker --> Pipeline
     Pipeline --> DSP
-    Pipeline --> Vision
+    Pipeline --> Book
     DSP --> Config
-    Vision --> Config
+    Book --> Config
+    DSP --> Book
 ```
 
 **Dependency rules (enforced with `eslint-plugin-boundaries` or `import/no-restricted-paths`):**
@@ -191,14 +192,14 @@ export interface SourceInfo {
 }
 ```
 
-**Key pure function signatures (`src/core/dsp/`):**
+**Key pure function signatures (`src/core/imageProcessing/`, one file per technique of the book, and `src/core/dsp/`):**
 
 ```ts
-resampleUniform(t: Float64Array, x: Float64Array, fsHz: number): { t: Float64Array; x: Float64Array };
-detrendMovingAverage(x: Float64Array, windowSamples: number): Float64Array;
+interpolateLinearly(t: Float64Array, x: Float64Array, fsHz: number): { t: Float64Array; x: Float64Array };
+unsharpMask(x: Float64Array, windowSamples: number): Float64Array;
 butterworthBandpassH(f: Float64Array, lowHz: number, highHz: number, order: number): Float64Array; // G&W Ch. 4
-applyFrequencyFilter(x: Float64Array, fsHz: number, H: (f: Float64Array) => Float64Array, padSamples: number): Float64Array;
-hann(n: number): Float64Array;
+filterInFrequencyDomain(x: Float64Array, fsHz: number, H: (f: Float64Array) => Float64Array, padSamples: number): Float64Array;
+hannWindow(n: number): Float64Array;
 fftReal(x: Float64Array, nfft: number): { re: Float64Array; im: Float64Array };
 ifft(re: Float64Array, im: Float64Array): { re: Float64Array; im: Float64Array };
 powerSpectrum(x: Float64Array, fsHz: number, nfft: number): { f: Float64Array; p: Float64Array };
@@ -209,11 +210,11 @@ hrFromPeaks(peakPos: Float64Array, fsHz: number): number | null;
 computeQuality(input: QualityInput): QualityReport;
 ```
 
-**Vision (`src/core/vision/`):**
+**On each picture (`src/core/imageProcessing/`):**
 
 ```ts
-reduceRoi(pixels: Uint8ClampedArray, width: number, height: number): Omit<FrameSample, 't'>;
-detectFinger(s: FrameSample, cfg: FingerConfig): FingerStatus;
+channelStatistics(pixels: Uint8ClampedArray, width: number, height: number): Omit<FrameSample, 't'>;
+thresholdFinger(s: FrameSample, cfg: FingerConfig): FingerStatus;
 ```
 
 **Pipeline (`src/core/pipeline/hrPipeline.ts`):** a stateful but DOM-free class.
@@ -426,7 +427,7 @@ async function setTorch(track, on: boolean): Promise<'on' | 'off' | 'unsupported
 - Use `video.requestVideoFrameCallback((now, meta) => …)` with `meta.mediaTime * 1000` as `t`; fall back to `requestAnimationFrame` + `performance.now()`.
 - iPhones (WebKit) leave `mediaTime` at 0 for camera streams, so use `meta.captureTime` there, or `now` if that is missing too. One clock is picked per session.
 - WebKit may also stop delivering frames when the `<video>` is hidden or off-screen. Keep it visible on the measure page until this is checked on an iPhone.
-- Draw onto the 64×64 canvas with `ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 64, 64)`, then `getImageData`, then `reduceRoi`.
+- Draw onto the 64×64 canvas with `ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 64, 64)`, then `getImageData`, then `channelStatistics`.
 - The canvas context is created with `{ willReadFrequently: true }`.
 - Ignore frames whose time has not advanced (duplicates).
 
@@ -519,23 +520,40 @@ Every button must fit without scrolling at 393 × 640, the space an iPhone brows
 
 ### 10.6 Step-by-Step Page
 
-For advanced users: the user's own signal after every step of §5.1, in the order the app runs them.
+Shows every technique of §5.1 in the order the app runs them, with the user's own data and the section and page of the textbook.
 
-| # | Step (§5.1) | Graph |
+**On each camera picture**, shown on one picture from the start of the measurement:
+
+| # | Stage | Shown |
 |---|---|---|
-| 1 | Camera signal (1–4) | Mean red of every picture since the finger was found, with the shown window marked |
-| 2 | Resampling (5) | Window at an even 30 Hz |
-| 3 | Normalizing (6) | Change around the mean in percent, inverted |
-| 4 | Detrending (7) | Without slow drift |
-| 5 | Butterworth filter (8) | Spectrum before filtering with the transfer function H(f) on top, both 0–100% |
-| 6 | Filtered signal (8) | Pulse wave after the inverse FFT |
-| 7 | Heart rate from the frequencies (9–10) | Spectrum of the pulse wave with the chosen frequency |
-| 8 | Heart rate from the beats (11) | Pulse wave with the detected beats |
-| 9 | Final heart rate (12–14) | Estimate of every window, rejected ones hollow, and the median |
+| 1 | Region of interest | Whole camera picture with the region outlined |
+| 2 | Shrinking by interpolation | The 64×64 pixels |
+| 3 | RGB colour channels | Each channel as a grey picture with its mean |
+| 4 | Histogram, mean, standard deviation | Histogram of red with the mean marked |
+| 5 | Thresholding | The four rules of the finger check with value, threshold and outcome |
 
+**On the red values over time:**
+
+| # | Stage (§5.1) | Graph |
+|---|---|---|
+| 6 | Mean of each picture (1–4) | Mean red of every picture since the finger was found, with the shown window marked |
+| 7 | Linear interpolation (5) | Window at an even 30 Hz |
+| 8 | Image negative and scaling (6) | Change around the mean in percent, inverted |
+| 9 | Box filter (7) | The same with the smoothed signal on top |
+| 10 | Unsharp mask (7) | Without slow drift |
+| 11 | Mirror and zero padding (8) | Padded signal with the original part marked |
+| 12 | Butterworth filter (8) | Spectrum before filtering with the transfer function H(f) on top, both 0–100% |
+| 13 | Filtered signal (8) | Pulse wave after the inverse FFT |
+| 14 | Hann window (9) | Pulse wave times the window, with the window on top |
+| 15 | Power spectrum (9–10) | Spectrum of the pulse wave with the chosen frequency |
+| 16 | Heart rate from the beats (11) | Pulse wave with the detected beats, marked as our own method |
+| 17 | Median (12–14) | Estimate of every window, rejected ones hollow, and the median |
+
+- **Sections and pages** come from `core/imageProcessing/techniques.ts`. A test compares them with the headers of the files and with the README.
+- **The picture** is taken by `FrameSource.takePicture()` when measuring starts. It stays in memory like the samples and is never stored, sent or part of a development recording. Sources without a camera have none, and the page then starts with the signal.
 - **Same code as the result:** `explainMeasurement()` replays the samples through `HrPipeline`, which hands out the intermediate signals of each window. A test checks that the replay gives the same estimates as the measurement.
-- **Window:** steps 2–8 show the accepted window closest to the median, or the one with the best quality if there is no result. A slider switches to the others.
-- **Latest measurement only:** the samples stay in memory until the next measurement or until the app is closed. They are never stored (§11), so there is no such page for older results.
+- **Window:** stages 7–16 show the accepted window closest to the median, or the one with the best quality if there is no result. A slider switches to the others.
+- **Latest measurement only:** the samples and the picture stay in memory until the next measurement or until the app is closed. They are never stored (§11), so there is no such page for older results.
 - **Failed measurements** have the page too, as soon as one window could be analysed.
 
 ---
@@ -604,7 +622,7 @@ flowchart LR
 | **P1 Spike** | Prove camera + torch + signal on real phones | `/spike` page: torch toggle, live mean-R plot, FPS readout, CSV download | Device matrix filled for ≥ 3 phones; **go/no-go** recorded in ADR-005 |
 | **P2 Data & reference** | Real data and a reference algorithm | ≥ 20 recorded CSVs with reference HR; `reference_dsp.py`; tuning notebook | Python MAE ≤ 5 BPM on the recorded set; parameters copied into `config.ts` |
 | **P3 Core DSP** | Pure TS DSP library | `resample`, `detrend`, `fft` (+ inverse), `butterworth` (frequency domain), `freqFilter`, `spectrum`, `peaks`, `quality`, `syntheticPpg` | ≥ 90% coverage; golden tests match Python within tolerance |
-| **P4 Vision & sources** | Frames in, `FrameSample` out | `reduceRoi`, `detectFinger`, `CameraFrameSource`, `RecordedFrameSource`, `SyntheticFrameSource`, camera/torch services, development recorder | Debug page shows live samples; finger detection works on 3 phones; phone sessions are saved to `datasets/raw/` during development |
+| **P4 Vision & sources** | Frames in, `FrameSample` out | `channelStatistics`, `thresholdFinger`, `CameraFrameSource`, `RecordedFrameSource`, `SyntheticFrameSource`, camera/torch services, development recorder | Debug page shows live samples; finger detection works on 3 phones; phone sessions are saved to `datasets/raw/` during development |
 | **P5 Pipeline & worker** | End-to-end estimate from any source | `HrPipeline`, `dsp.worker.ts`, `protocol.ts`, `dspClient.ts` | Integration test: recorded CSVs → MAE ≤ 5 BPM; main thread never blocks > 16 ms |
 | **P6 State & controller** | Lifecycle orchestration | `measurementMachine.ts` (pure), `measurementController.ts`, every measurement recorded during development | All transitions unit-tested; cleanup verified (torch off) on every exit path |
 | **P7 UI** | Usable MVP | Pages, components, hints, error views | Full measurement on a real phone with no dev tools |
@@ -622,7 +640,7 @@ flowchart LR
 |---|---|
 | P3 | Unit: FFT vs. known sines and NumPy vectors; FFT → IFFT round trip; filter frequency response (`|H| = 0.5` at the cut-offs, ≈ 1 in the passband, zero phase on a sine); resample with jittered timestamps; detrend removes ramps; peaks on pulse trains; property tests with `fast-check` (HR ∈ [45,180], SNR ≥ 10 dB → error ≤ 3 BPM) |
 | P3 | Golden: `tests/fixtures/golden/*.json` produced by `research/export_golden.py` (the Python reference uses the same NumPy FFT-based filter, not SciPy `filtfilt`); TS output must match within `1e-6` (filters) or ±0.5 BPM (HR) |
-| P4 | Unit: `reduceRoi` on synthetic pixel arrays; `detectFinger` truth table (red / dark / normal scene / saturated) |
+| P4 | Unit: `channelStatistics` on synthetic pixel arrays; `thresholdFinger` truth table (red / dark / normal scene / saturated) |
 | P5 | Integration: `RecordedFrameSource` → `HrPipeline` over the whole dataset; report MAE; dropped-frame and FPS-drop robustness |
 | P6 | Unit: transition table exhaustively; controller with mocked services; **cleanup assertions** (torch off, tracks stopped) on cancel/error/visibility hidden |
 | P7 | Component tests (`@testing-library/preact`) for hints, badges, error views |

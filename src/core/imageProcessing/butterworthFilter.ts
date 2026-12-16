@@ -1,8 +1,9 @@
-// Frequency-domain Butterworth transfer functions (T3.6, G&W Ch. 4).
+// Butterworth filters: Gonzalez & Woods, section 4.8 "Butterworth lowpass filters", p. 278,
+// Eq. (4-117), and section 4.9 "Highpass filters from lowpass filters", p. 285, Eq. (4-121) (T3.6).
 // All transfer functions are real and even, so multiplying the DFT gives zero phase shift.
 
 /**
- * Butterworth lowpass transfer function (G&W Ch. 4):
+ * Butterworth lowpass transfer function, Eq. (4-117):
  *   H_LP(f) = 1 / (1 + (|f| / highHz)^(2 * order))
  * Note: H_LP(highHz) = 0.5 by Gonzalez & Woods convention.
  */
@@ -23,7 +24,7 @@ export function butterworthLowpassH(f: Float64Array, highHz: number, order: numb
 }
 
 /**
- * Butterworth highpass transfer function (G&W Ch. 4):
+ * Butterworth highpass transfer function, Eq. (4-121):
  *   H_HP(0) = 0
  *   H_HP(f) = 1 / (1 + (lowHz / |f|)^(2 * order))  for f != 0
  * Note: H_HP(lowHz) = 0.5 by Gonzalez & Woods convention.
@@ -49,7 +50,7 @@ export function butterworthHighpassH(f: Float64Array, lowHz: number, order: numb
 }
 
 /**
- * Butterworth bandpass transfer function (G&W Ch. 4):
+ * Bandpass as the product of both. The book uses 1 - bandreject instead (section 4.10, p. 297):
  *   H_BP(f) = H_HP(f) * H_LP(f)
  */
 export function butterworthBandpassH(
