@@ -1,7 +1,9 @@
 // Live camera frames reduced to FrameSamples (T4.6, IMPLEMENTATION_PLAN.md §9).
+// Image sensing and acquisition: Gonzalez & Woods, section 2.3, p. 57.
+// Image interpolation (shrinking): section 2.4, p. 77, done by the browser in `drawImage`.
 import { defaultConfig } from '@core/config';
-import type { FrameSample, FrameSource, SourceInfo } from '@core/types';
-import { centerRoi, reduceRoi } from '@core/vision/roi';
+import type { CameraPicture, FrameSample, FrameSource, Picture, SourceInfo } from '@core/types';
+import { channelStatistics, regionOfInterest } from '@core/imageProcessing/index';
 import { lockCameraSettings, openRearCamera, type CameraHandle } from '../camera.service';
 import { mapMediaError } from '../errors';
 import { setTorch } from '../torch.service';
@@ -28,12 +30,23 @@ function createVideo(): HTMLVideoElement {
   return document.createElement('video');
 }
 
-function createRoiContext(): CanvasRenderingContext2D {
+function createContext(width: number, height: number): CanvasRenderingContext2D {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = defaultConfig.roi.size;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Canvas 2D is not available.');
   return ctx;
+}
+
+const createRoiContext = () => createContext(defaultConfig.roi.size, defaultConfig.roi.size);
+
+/** Cut the region of interest out of the current picture and shrink it to the size of `ctx`. */
+function shrinkRegion(ctx: CanvasRenderingContext2D, video: HTMLVideoElement): Picture {
+  const { size } = defaultConfig.roi;
+  const roi = regionOfInterest(video.videoWidth, video.videoHeight);
+  ctx.drawImage(video, roi.x, roi.y, roi.w, roi.h, 0, 0, size, size);
+  return { width: size, height: size, pixels: ctx.getImageData(0, 0, size, size).data };
 }
 
 export class CameraFrameSource implements FrameSource {
@@ -103,6 +116,18 @@ export class CameraFrameSource implements FrameSource {
     return this.stopping ?? Promise.resolve();
   }
 
+  takePicture(): CameraPicture | null {
+    const { videoWidth: width, videoHeight: height } = this.video;
+    if (!this.camera || width === 0) return null;
+    const ctx = createContext(width, height);
+    ctx.drawImage(this.video, 0, 0, width, height);
+    return {
+      full: { width, height, pixels: ctx.getImageData(0, 0, width, height).data },
+      region: regionOfInterest(width, height),
+      shrunk: shrinkRegion(createRoiContext(), this.video),
+    };
+  }
+
   /** Freeze exposure, focus and white balance. Call it once the finger covers the lens. */
   async lockSettings(): Promise<boolean> {
     return this.camera ? lockCameraSettings(this.camera.track) : false;
@@ -119,13 +144,11 @@ export class CameraFrameSource implements FrameSource {
 
   private readFrames(ctx: CanvasRenderingContext2D, onSample: (s: FrameSample) => void): void {
     const { video } = this;
-    const { size } = defaultConfig.roi;
 
     const sample = (t: number) => {
       if (video.videoWidth === 0) return;
-      const roi = centerRoi(video.videoWidth, video.videoHeight);
-      ctx.drawImage(video, roi.x, roi.y, roi.w, roi.h, 0, 0, size, size);
-      onSample({ t, ...reduceRoi(ctx.getImageData(0, 0, size, size).data, size, size) });
+      const { pixels, width, height } = shrinkRegion(ctx, video);
+      onSample({ t, ...channelStatistics(pixels, width, height) });
     };
 
     // The first frame only serves to pick the clock. Frames whose time did not advance are repeats.

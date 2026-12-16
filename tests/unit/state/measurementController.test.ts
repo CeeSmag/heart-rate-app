@@ -244,6 +244,31 @@ describe('MeasurementController (T6.3)', () => {
     expect(controller.finished.value).toMatchObject({ analyzed: false });
   });
 
+  it('keeps one picture from the start of the measurement (T7.18)', async () => {
+    const picture = {
+      full: { width: 1, height: 1, pixels: new Uint8ClampedArray(4) },
+      region: { x: 0, y: 0, w: 1, h: 1 },
+      shrunk: { width: 1, height: 1, pixels: new Uint8ClampedArray(4) },
+    };
+    const takePicture = vi.fn(() => picture);
+    Object.assign(camera, { takePicture });
+    await startUntil('calibrating');
+    expect(takePicture).not.toHaveBeenCalled();
+    for (let i = 0; i < 400 && stateName() !== 'result'; i++) await seconds(0.1);
+    expect(takePicture).toHaveBeenCalledOnce();
+    expect(controller.finished.value?.picture).toBe(picture);
+  });
+
+  it('measures also if the picture cannot be taken', async () => {
+    Object.assign(camera, {
+      takePicture: () => {
+        throw new Error('no canvas');
+      },
+    });
+    await startUntil('result');
+    expect(controller.finished.value?.picture).toBeNull();
+  });
+
   it('returns to idle on close', async () => {
     await startUntil('result');
     controller.close();

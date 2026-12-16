@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateSyntheticPpg } from '@core/dsp/syntheticPpg';
+import { generateSyntheticPpg } from '@core/dsp/index';
 
 describe('generateSyntheticPpg', () => {
   it('is deterministic for a fixed seed and produces aligned arrays', () => {

@@ -21,12 +21,24 @@
 
 .debug-recording form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
 .debug-recording label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
+}
+
+.debug-saved {
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 600;
+}
+
+.debug-saved.saved {
+  color: var(--good);
 }
 
 .debug-values > div {

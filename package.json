@@ -1,7 +1,7 @@
 {
   "name": "heart-rate-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Measure heart rate in the browser with the phone camera and flashlight (classical PPG, no ML).",
   "license": "MIT",
@@ -17,8 +17,10 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "accuracy": "vitest run tests/accuracy --reporter=verbose",
+    "accuracy:public": "research/.venv/bin/python -I research/convert_public_data.py && vitest run tests/accuracy/publicData.test.ts && research/.venv/bin/python research/public_accuracy.py",
     "size": "node tools/checkSize.ts",
     "lighthouse": "lhci autorun",
+    "validation": "research/.venv/bin/jupyter nbconvert --execute --to html --no-input --output-dir datasets/raw/report research/notebooks/03_bland_altman.ipynb",
     "ci": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build && npm run size",
     "prepare": "husky"
   },

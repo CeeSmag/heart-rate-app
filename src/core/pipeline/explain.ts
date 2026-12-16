@@ -1,7 +1,7 @@
 // How a result came about, step by step, for the advanced page (T7.15, IMPLEMENTATION_PLAN.md
 // §10.6). Replays the samples through the real pipeline, so it cannot disagree with the result.
 import { defaultConfig, type AppConfig } from '../config';
-import { median } from '../dsp/index';
+import { median } from '../imageProcessing/index';
 import type { FrameSample, HrEstimate, MeasurementOutcome } from '../types';
 import type { WindowTrace } from './analyzeWindow';
 import { HrPipeline } from './hrPipeline';

@@ -5,10 +5,8 @@ import { gzipSync } from 'node:zlib';
 
 const LIMIT_KB = 200;
 
-// Everything a first visit loads. The spike pages are for development and loaded by nobody else.
-const files = globSync(['dist/index.html', 'dist/*.js', 'dist/assets/*.{js,css}']).filter(
-  (file) => !file.includes('spike'),
-);
+// Everything a first visit loads.
+const files = globSync(['dist/index.html', 'dist/*.js', 'dist/assets/*.{js,css}']);
 if (files.length < 4) throw new Error('No build found. Run `npm run build` first.');
 
 const sizes = files

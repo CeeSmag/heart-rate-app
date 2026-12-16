@@ -1,13 +1,20 @@
-// The user's signal after every processing step, up to the heart rate (T7.16,
+// Every technique the measurement went through, with the user's own data (T7.16, T7.18,
 // IMPLEMENTATION_PLAN.md §10.6). For advanced users, opened from a finished measurement.
-import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import type { AppConfig } from '@core/config';
-import { butterworthBandpassH, powerSpectrum } from '@core/dsp/index';
+import {
+  boxFilter,
+  butterworthBandpassH,
+  hannWindow,
+  padForFilter,
+  powerSpectrum,
+} from '@core/imageProcessing/index';
 import { explainMeasurement, type Explanation } from '@core/pipeline/explain';
 import type { FinishedSession } from '@state/measurementController';
+import { PictureStages } from '@ui/components/PictureStages';
 import { SignalChart } from '@ui/components/SignalChart';
-import { formatNumber, t, type TextKey } from '@ui/i18n';
+import { Stage } from '@ui/components/Stage';
+import { formatNumber, t } from '@ui/i18n';
 
 /** End of the spectrum graphs. */
 const MAX_HZ = 5;
@@ -37,7 +44,23 @@ export function StepsPage({ session, config }: Props) {
         </a>
       </nav>
       <h1>{t('steps.title')}</h1>
-      {data ? <Steps data={data} config={config} /> : <p>{t('steps.empty')}</p>}
+      {session && data ? (
+        <div class="stage-groups">
+          <p>{t('steps.intro')}</p>
+          {session.picture && (
+            <>
+              <h2>{t('steps.picture.title')}</h2>
+              <p>{t('steps.picture.text', { fps: whole(data.windows[0]?.fps ?? 0) })}</p>
+              <PictureStages picture={session.picture} config={config} />
+            </>
+          )}
+          <h2>{t('steps.signal.title')}</h2>
+          <p>{t('steps.signal.text', { n: config.timing.windowSec })}</p>
+          <SignalStages data={data} config={config} />
+        </div>
+      ) : (
+        <p>{t('steps.empty')}</p>
+      )}
     </main>
   );
 }
@@ -57,7 +80,7 @@ const percent = (digits: number) => (v: number) => formatNumber(v, digits, 'perc
 const whole = (v: number) => formatNumber(v);
 const oneDecimal = (v: number) => formatNumber(v, 1);
 
-function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
+function SignalStages({ data, config }: { data: Explanation; config: AppConfig }) {
   const [index, setIndex] = useState(data.typical);
   const { samples, windows, outcome } = data;
   const start = samples[0]?.t ?? 0;
@@ -69,20 +92,30 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
   );
   const shown = useMemo(() => {
     const w = windows[index] ?? windows[0]!;
-    const { lowHz, highHz, order } = config.bandpass;
-    const { resampleHz } = config.signal;
+    const { lowHz, highHz, order, padSec } = config.bandpass;
+    const { resampleHz, detrendSec } = config.signal;
     const before = powerSpectrum(w.detrended, resampleHz, config.spectrum.nfft);
     const unfiltered = drawnSpectrum(before.f, before.p);
+    const x = w.t.map((ms) => (ms - start) / 1000);
+    const padded = padForFilter(w.detrended, padSec * resampleHz);
+    const window = hannWindow(w.filtered.length);
+    const highest = w.filtered.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
     return {
       w,
-      x: w.t.map((ms) => (ms - start) / 1000),
+      x,
+      smoothed: boxFilter(w.normalized, Math.round(detrendSec * resampleHz)),
+      padded,
+      paddedX: padded.map((_, i) => (x[0] ?? 0) - padSec + i / resampleHz),
+      faded: w.filtered.map((v, i) => v * (window[i] ?? 0)),
+      window: window.map((v) => v * highest),
+      highest,
       unfiltered,
       curve: butterworthBandpassH(unfiltered.hz, lowHz, highHz, order),
       pulse: drawnSpectrum(w.f, w.p),
     };
   }, [windows, index, config, start]);
 
-  const { w, x, unfiltered, curve, pulse } = shown;
+  const { w, x, highest, unfiltered, curve, pulse } = shown;
   const { bpm, bpmFft, bpmPeaks, quality } = w.estimate;
   const strongest = pulse.bpm[pulse.share.indexOf(1)] ?? bpmFft;
   const agree =
@@ -109,10 +142,10 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
 
   return (
     <>
-      <p>{t('steps.intro', { n: config.timing.windowSec })}</p>
       <ol class="stages">
         <Stage
           title="steps.camera.title"
+          from={['meanAndStd']}
           text={t('steps.camera.text', { n: config.timing.calibrationSec })}
         >
           <SignalChart
@@ -143,6 +176,7 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
         </li>
         <Stage
           title="steps.resample.title"
+          from={['interpolation']}
           text={t('steps.resample.text', {
             fps: oneDecimal(w.fps),
             hz: config.signal.resampleHz,
@@ -155,7 +189,7 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
             formatY={oneDecimal}
           />
         </Stage>
-        <Stage title="steps.normalize.title" text={t('steps.normalize.text')}>
+        <Stage title="steps.normalize.title" from={['negative']} text={t('steps.normalize.text')}>
           <SignalChart
             {...signal}
             label={t('steps.normalize.title')}
@@ -164,9 +198,23 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
           />
         </Stage>
         <Stage
-          title="steps.detrend.title"
-          text={t('steps.detrend.text', { n: config.signal.detrendSec })}
+          title="steps.box.title"
+          from={['boxFilter']}
+          text={t('steps.box.text', { n: config.signal.detrendSec })}
         >
+          <ul class="legend">
+            <li class="legend-line">{t('steps.filter.signal')}</li>
+            <li class="legend-dashed">{t('steps.box.smooth')}</li>
+          </ul>
+          <SignalChart
+            {...signal}
+            label={t('steps.box.title')}
+            y={w.normalized}
+            curve={shown.smoothed}
+            formatY={percent(1)}
+          />
+        </Stage>
+        <Stage title="steps.detrend.title" from={['unsharpMask']} text={t('steps.detrend.text')}>
           <SignalChart
             {...signal}
             label={t('steps.detrend.title')}
@@ -175,7 +223,22 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
           />
         </Stage>
         <Stage
+          title="steps.padding.title"
+          from={['padding']}
+          text={t('steps.padding.text', { n: config.bandpass.padSec })}
+        >
+          <SignalChart
+            {...signal}
+            label={t('steps.padding.title')}
+            x={shown.paddedX}
+            y={shown.padded}
+            formatY={percent(1)}
+            band={[x[0] ?? 0, x.at(-1) ?? 0]}
+          />
+        </Stage>
+        <Stage
           title="steps.filter.title"
+          from={['fourier', 'butterworth']}
           text={t('steps.filter.text', {
             low: whole(config.bandpass.lowHz * 60),
             high: whole(config.bandpass.highHz * 60),
@@ -193,7 +256,11 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
             curve={curve}
           />
         </Stage>
-        <Stage title="steps.filtered.title" text={t('steps.filtered.text')}>
+        <Stage
+          title="steps.filtered.title"
+          from={['frequencyDomainFilter']}
+          text={t('steps.filtered.text')}
+        >
           <SignalChart
             {...signal}
             label={t('steps.filtered.title')}
@@ -201,8 +268,23 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
             formatY={percent(1)}
           />
         </Stage>
+        <Stage title="steps.hann.title" from={['hannWindow']} text={t('steps.hann.text')}>
+          <ul class="legend">
+            <li class="legend-line">{t('steps.filter.signal')}</li>
+            <li class="legend-dashed">{t('steps.hann.window')}</li>
+          </ul>
+          <SignalChart
+            {...signal}
+            label={t('steps.hann.title')}
+            y={shown.faded}
+            curve={shown.window}
+            range={[-highest, highest]}
+            formatY={percent(1)}
+          />
+        </Stage>
         <Stage
           title="steps.spectrum.title"
+          from={['powerSpectrum']}
           text={t(
             Math.abs(strongest - bpmFft) > 10 ? 'steps.spectrum.half' : 'steps.spectrum.text',
             {
@@ -238,6 +320,7 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
         </Stage>
         <Stage
           title="steps.final.title"
+          from={['median']}
           text={[
             t(agree ? 'steps.final.agree' : 'steps.final.differ', { bpm: oneDecimal(bpm) }),
             t('steps.final.quality', {
@@ -267,15 +350,5 @@ function Steps({ data, config }: { data: Explanation; config: AppConfig }) {
         </Stage>
       </ol>
     </>
-  );
-}
-
-function Stage(props: { title: TextKey; text: string; children: ComponentChildren }) {
-  return (
-    <li class="stage">
-      <h2>{t(props.title)}</h2>
-      <p>{props.text}</p>
-      {props.children}
-    </li>
   );
 }

@@ -55,7 +55,7 @@ describe('HrPipeline (T5.1, T5.2)', () => {
     expect(outcome.result).toMatchObject({
       bpm: 72,
       confidence: 'high',
-      algorithmVersion: '1.1.0',
+      algorithmVersion: '1.2.0',
     });
     expect(outcome.result?.fpsMean).toBeCloseTo(30, 1);
     expect(outcome.result?.durationSec).toBeCloseTo(23.5, 1);

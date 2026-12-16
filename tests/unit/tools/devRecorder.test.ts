@@ -56,12 +56,18 @@ describe('development recorder (T4.13)', () => {
     expect(meta.app).toEqual(recording.app);
     expect(meta.fps).toBeCloseTo(30, 3);
 
-    const labels = { refBpm: 71, refDevice: 'oximeter', condition: 'rest' };
+    const labels = {
+      refBpm: 71,
+      refDevice: 'blood-pressure-monitor',
+      condition: 'rest',
+      person: 3,
+      skinTone: 'IV',
+    };
     expect((await send('PUT', `/${body.id}`, labels)).status).toBe(200);
     expect(JSON.parse(await read(`${body.id}.json`))).toMatchObject(labels);
     expect(await read('index.csv')).toBe(
       'file,ref_bpm,device,condition,skin_tone,quality_label,source\n' +
-        `raw/${body.id}.csv,71,iPhone Back Camera wide,rest,,clean,real\n`,
+        `raw/${body.id}.csv,71,iPhone Back Camera wide,rest,IV,clean,real\n`,
     );
   });
 
@@ -77,6 +83,8 @@ describe('development recorder (T4.13)', () => {
     ['a path outside the folder', 'PUT', '/..%2F..%2Fpackage', { refBpm: 70 }, {}],
     ['an impossible heart rate', 'PUT', '/2026-01-01T00-00-00-000Z', { refBpm: 700 }, {}],
     ['an unknown condition', 'PUT', '/2026-01-01T00-00-00-000Z', { condition: 'x' }, {}],
+    ['a name as person', 'PUT', '/2026-01-01T00-00-00-000Z', { person: 'Ada' }, {}],
+    ['an unknown skin type', 'PUT', '/2026-01-01T00-00-00-000Z', { skinTone: 'x' }, {}],
   ])('rejects %s and writes nothing', async (_name, method, path, body, headers) => {
     expect((await send(method, path, body, headers)).status).toBe(400);
     expect(await readdir(dir)).toEqual([]);

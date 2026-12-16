@@ -57,6 +57,21 @@ afterEach(() => {
 });
 
 describe('CameraFrameSource (T4.6)', () => {
+  it('takes a picture only while the camera is open (T7.18)', async () => {
+    const { source, video, onSample } = setup();
+    expect(source.takePicture()).toBeNull();
+    await source.start(onSample);
+    expect(source.takePicture()).toMatchObject({
+      full: { width: 320, height: 240 },
+      region: { x: 80, y: 60, w: 160, h: 120 },
+      shrunk: { width: 64, height: 64 },
+    });
+    expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 320, 240);
+    expect(drawImage).toHaveBeenLastCalledWith(video, 80, 60, 160, 120, 0, 0, 64, 64);
+    await source.stop();
+    expect(source.takePicture()).toBeNull();
+  });
+
   it('turns the torch on and reduces the center of each new frame', async () => {
     const { source, video, samples, onSample, opened } = setup();
     const info = await source.start(onSample);

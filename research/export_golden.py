@@ -19,6 +19,7 @@ from reference_dsp import (
     butterworth_bandpass_h,
     butterworth_highpass_h,
     butterworth_lowpass_h,
+    conditioning_gain,
     dominant_frequency,
     power_spectrum,
 )
@@ -128,6 +129,7 @@ def export_pipeline_stages() -> None:
         "synthetic/syn_16_exercise_136bpm.csv",
         "synthetic/syn_19_bad_motion_72bpm.csv",
         "synthetic/syn_21_bad_saturated_70bpm.csv",
+        "synthetic/syn_25_rest_40bpm.csv",
     ]
 
     windows = []
@@ -147,7 +149,8 @@ def export_pipeline_stages() -> None:
             inter["filtered"], DEFAULT_CONFIG.resample_hz, DEFAULT_CONFIG.nfft
         )
         dom_hz, dom_pow = dominant_frequency(
-            f_spec, p_spec, DEFAULT_CONFIG.low_hz, DEFAULT_CONFIG.high_hz, DEFAULT_CONFIG.harmonic_ratio
+            f_spec, p_spec, DEFAULT_CONFIG.low_hz, DEFAULT_CONFIG.high_hz, DEFAULT_CONFIG.harmonic_ratio,
+            conditioning_gain,
         )
 
         # Keep bins up to 5 Hz for compact fixture size while preserving full band

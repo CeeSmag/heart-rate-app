@@ -1,6 +1,6 @@
 # ADR-005: Go / No-Go & Supported Platforms
 
-- **Status:** Provisional (pending physical phone verification in `docs/device-matrix.md`)
+- **Status:** Accepted on 2026-12-16 for version 1.0.0, with one iPhone tested and Android still open (see *Update*)
 - **Date:** 2026-12-03
 
 ## Context
@@ -20,4 +20,10 @@ Chromium-based browsers on Android (Chrome ≥ 120, Samsung Internet, Edge) expo
 
 - **Positive:** Clear platform expectations; no native build pipeline needed for v1.0; safe degradation on unsupported devices.
 - **Negative:** Users on iOS Safari need strong external ambient light for reliable readings until an optional native wrapper is added post-v1.0.
-- **Follow-up:** Update status from *Provisional* to *Accepted* once `docs/device-matrix.md` has recorded runs from ≥ 3 real phones.
+- **Follow-up:** Test two Android phones and add them to `docs/device-matrix.md`.
+
+## Update (2026-12-16)
+
+- The flash works on iOS 18.7 (tested in Firefox, which uses WebKit like every browser there). The ambient-light fallback is only needed where the browser has no `torch`.
+- `mediaTime` stays 0 for camera streams in WebKit, so frames are timed by the first clock that advances.
+- The planned check on three phones was not done before version 1.0.0. The release notes name this limit.

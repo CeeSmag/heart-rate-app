@@ -2,19 +2,22 @@
 // Matches `reference_dsp.analyze_window`.
 import { defaultConfig, type AppConfig } from '../config';
 import {
-  applyFrequencyFilter,
   butterworthBandpassH,
+  filterInFrequencyDomain,
+  interpolateLinearly,
+  mean,
+  negativeAndScale,
+  powerSpectrum,
+  std,
+  unsharpMask,
+  unsharpMaskGain,
+} from '../imageProcessing/index';
+import {
   computeQuality,
-  detrendMovingAverage,
   dominantFrequency,
   findPeaks,
   hrFromPeaks,
-  mean,
-  normalizeSignal,
-  powerSpectrum,
   refinePeaks,
-  resampleUniform,
-  std,
 } from '../dsp/index';
 import type { HrEstimate } from '../types';
 
@@ -27,15 +30,23 @@ export function conditionSignal(
 ): { normalized: Float64Array; detrended: Float64Array; filtered: Float64Array } {
   const { resampleHz, detrendSec } = cfg.signal;
   const { lowHz, highHz, order, padSec } = cfg.bandpass;
-  const normalized = normalizeSignal(r);
-  const detrended = detrendMovingAverage(normalized, Math.round(detrendSec * resampleHz));
-  const filtered = applyFrequencyFilter(
+  const normalized = negativeAndScale(r);
+  const detrended = unsharpMask(normalized, Math.round(detrendSec * resampleHz));
+  const filtered = filterInFrequencyDomain(
     detrended,
     resampleHz,
     (f) => butterworthBandpassH(f, lowHz, highHz, order),
     Math.round(padSec * resampleHz),
   );
   return { normalized, detrended, filtered };
+}
+
+/** Amplitude that `conditionSignal` leaves at a frequency. */
+export function conditioningGain(hz: number, cfg: AppConfig = defaultConfig): number {
+  const { resampleHz, detrendSec } = cfg.signal;
+  const { lowHz, highHz, order } = cfg.bandpass;
+  const filter = butterworthBandpassH(Float64Array.of(hz), lowHz, highHz, order)[0] ?? 0;
+  return filter * unsharpMaskGain(hz, Math.round(detrendSec * resampleHz), resampleHz);
 }
 
 /** The signal after every step, for the step-by-step page (§10.6). */
@@ -65,7 +76,7 @@ export function analyzeWindow(
 ): WindowTrace | null {
   const { resampleHz, minFps, maxGapMs } = cfg.signal;
   if (t.length < MIN_SAMPLES) return null;
-  const uniform = resampleUniform(t, r, resampleHz);
+  const uniform = interpolateLinearly(t, r, resampleHz);
   if (uniform.x.length < MIN_SAMPLES || uniform.fps < minFps || uniform.maxGapMs > maxGapMs) {
     return null;
   }
@@ -73,7 +84,9 @@ export function analyzeWindow(
 
   const { lowHz, highHz } = cfg.bandpass;
   const { f, p } = powerSpectrum(filtered, resampleHz, cfg.spectrum.nfft);
-  const dominantHz = dominantFrequency(f, p, lowHz, highHz, cfg.spectrum.harmonicRatio).hz;
+  const dominantHz = dominantFrequency(f, p, lowHz, highHz, cfg.spectrum.harmonicRatio, (hz) =>
+    conditioningGain(hz, cfg),
+  ).hz;
   const bpmFft = dominantHz * 60;
 
   const peaks = findPeaks(filtered, {
